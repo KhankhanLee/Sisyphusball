@@ -16,6 +16,20 @@ class Popup {
   double age = 0;
 }
 
+/// A puff of dust thrown up where the stone struck. [x] is across the path
+/// (0..1), [y] the height in meters; both move with their velocities.
+class Dust {
+  Dust(this.x, this.y, this.vx, this.vy, this.size);
+
+  double x, y;
+  final double vx;
+  double vy;
+  final double size; // radius in meters
+  double age = 0;
+
+  static const life = 0.8; // seconds
+}
+
 /// One stone on one path (two of them side by side in 2P mode).
 class Lane {
   Lane(Mountain mountain) : climber = Climber(mountain);
@@ -27,6 +41,14 @@ class Lane {
   /// Held steering keys: -1 left, 1 right, 0 none.
   int steering = 0;
   final popups = <Popup>[];
+
+  /// Screen shake after a crash: 1 right at the hit, fading to 0.
+  double shake = 0;
+
+  /// The figure's tilt in radians: a slight rocking while pushing, a stagger
+  /// when the stone breaks away.
+  double lean = 0;
+  final dust = <Dust>[];
 }
 
 /// Owns the simulation; [GameView] drives [tick] from a Ticker.
@@ -36,11 +58,12 @@ class Lane {
 ///    [RunEnded]) to the app's services and models;
 ///  * as a [ChangeNotifier] it tells the painter to redraw every frame.
 class GameController extends ChangeNotifier with Subject<AppEvent> {
-  GameController({this.seed = defaultSeed}) {
+  GameController({this.seed = defaultSeed, Random? random}) : _random = random ?? Random() {
     _setUp(GameMode.idle);
   }
 
   int seed;
+  final Random _random; // only for the looks of dust, never the climb
   GameMode mode = GameMode.idle;
   late Mountain mountain;
   List<Lane> lanes = [];
@@ -81,10 +104,15 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
       for (var k = 0; k < ev.gained; k++) {
         lane.popups.add(Popup(c.score.toDouble()));
       }
-      if (ev.crashed) notify(StoneCrashed(i, c.score));
+      if (ev.gained > 0) notify(MeterGained(i, c.score));
+      if (ev.crashed) {
+        _crashEffects(lane);
+        notify(StoneCrashed(i, c.score));
+      }
       allDown &= c.state == ClimbState.over;
       _followCamera(lane, dt);
       _agePopups(lane, dt);
+      _settle(lane, dt);
     }
     if (allDown) {
       final ended = mode;
@@ -105,6 +133,37 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
     final c = lane.climber;
     final speed = c.state == ClimbState.falling ? 10.0 : 5.0;
     lane.cameraY += (c.y - lane.cameraY) * min(1, dt * speed);
+  }
+
+  void _crashEffects(Lane lane) {
+    final c = lane.climber;
+    lane.shake = 1;
+    for (var k = 0; k < 14; k++) {
+      final a = pi * (0.1 + 0.8 * _random.nextDouble()); // upward fan
+      final speed = 1.5 + _random.nextDouble() * 3;
+      lane.dust.add(Dust(
+          c.x, c.y + ballRadius * 0.6, cos(a) * speed / laneWidth, sin(a) * speed, 0.06 + _random.nextDouble() * 0.1));
+    }
+  }
+
+  /// Shake fades, dust drifts and settles, the figure rocks or staggers.
+  static void _settle(Lane lane, double dt) {
+    lane.shake = max(0, lane.shake - dt * 2.5);
+    for (final d in lane.dust) {
+      d
+        ..age += dt
+        ..x += d.vx * dt
+        ..vy -= 6 * dt
+        ..y += d.vy * dt;
+    }
+    lane.dust.removeWhere((d) => d.age >= Dust.life);
+    final c = lane.climber;
+    final target = switch (c.state) {
+      ClimbState.climbing when lane.pushing => 0.05 * sin(c.t * 9),
+      ClimbState.climbing => 0.0,
+      _ => c.x < 0.5 ? 0.4 : -0.4, // stagger away from the nearer wall's middle
+    };
+    lane.lean += (target - lane.lean) * min(1, dt * 10);
   }
 
   static void _agePopups(Lane lane, double dt) {

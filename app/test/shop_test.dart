@@ -51,7 +51,8 @@ void main() {
   });
 
   test('a cancelled purchase reloads the wardrobe and changes nothing', () async {
-    final api = ApiClient(client: MockClient((req) async => http.Response(jsonEncode({'look': null, 'owned': []}), 200)));
+    final api =
+        ApiClient(client: MockClient((req) async => http.Response(jsonEncode({'look': null, 'owned': []}), 200)));
     final model = LookModel();
     final shop = ShopService(api, (r, {required approve, required complete}) async => PaymentOutcome.cancelled, model);
     expect(await shop.buy(ember), PaymentOutcome.cancelled);

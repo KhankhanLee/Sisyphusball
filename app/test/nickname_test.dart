@@ -20,11 +20,17 @@ void main() {
         expect(req.url.path, '/api/me/nickname');
         final name = (jsonDecode(req.body) as Map)['nickname'];
         if (name == 'taken') return http.Response('{"error":"That name is taken."}', 409);
-        return http.Response(jsonEncode({'user': {'username': name, 'guest': false}, 'standing': {}}), 200);
+        return http.Response(
+            jsonEncode({
+              'user': {'username': name, 'guest': false},
+              'standing': {}
+            }),
+            200);
       }),
     );
     final auth = AuthService(api, const []);
-    final player = PlayerModel()..onEvent(const SignedIn(Player(username: 'pi_alice', needsNickname: true), Standing()));
+    final player = PlayerModel()
+      ..onEvent(const SignedIn(Player(username: 'pi_alice', needsNickname: true), Standing()));
     auth.attach(player);
     expect(player.needsNickname, isTrue);
 

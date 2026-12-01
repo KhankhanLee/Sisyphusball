@@ -1,4 +1,5 @@
 import 'ads/ad_breaks.dart';
+import 'audio/sfx.dart';
 import 'auth/auth_service.dart';
 import 'auth/auth_strategy.dart';
 import 'copy.dart';
@@ -25,12 +26,12 @@ import 'shop/shop_service.dart';
 ///
 ///   subject           →  observers
 ///   ──────────────       ───────────────────────────────────────────
-///   GameController    →  RunReporter, ScreenModel, AdBreaks
-///   RunReporter       →  ScreenModel, PlayerModel, LeaderboardModel, PresenceModel
+///   GameController    →  RunReporter, ScreenModel, AdBreaks, Sfx
+///   RunReporter       →  ScreenModel, PlayerModel, LeaderboardModel, PresenceModel, Sfx
 ///   AuthService       →  PlayerModel, Diagnostics (when given)
 ///   LiveFeed          →  LeaderboardModel, PresenceModel, CarvingsModel
 ///
-/// Four subjects, seven observers, and most observers listen to more than
+/// Four subjects, eight observers, and most observers listen to more than
 /// one subject: n:m.
 class AppServices {
   AppServices({
@@ -40,7 +41,9 @@ class AppServices {
     Diagnostics? diagnostics,
     ShowAd? showAd,
     PayWithPi? pay,
-  }) : api = api ?? ApiClient() {
+    Sfx? sfx,
+  })  : api = api ?? ApiClient(),
+        sfx = sfx ?? Sfx() {
     game = GameController();
     feed = LiveFeed();
     auth = AuthService(this.api, authStrategies ?? [const PiAuthStrategy(), GuestAuthStrategy(askGuestName)]);
@@ -60,12 +63,14 @@ class AppServices {
     game
       ..attach(reporter)
       ..attach(screens)
-      ..attach(ads);
+      ..attach(ads)
+      ..attach(this.sfx);
     reporter
       ..attach(screens)
       ..attach(player)
       ..attach(leaderboard)
-      ..attach(presence);
+      ..attach(presence)
+      ..attach(this.sfx);
     auth.attach(player);
     if (diagnostics != null) auth.attach(diagnostics);
     feed
@@ -83,6 +88,7 @@ class AppServices {
   late final RunReporter reporter;
 
   late final AdBreaks ads;
+  final Sfx sfx;
   late final CarveService carve;
   late final ShopService shop;
 
@@ -100,6 +106,7 @@ class AppServices {
   Future<void> start() async {
     feed.connect();
     sprites.load().ignore();
+    sfx.loadSettings().ignore();
     final ServerSettings settings;
     try {
       settings = ServerSettings.fromJson(await api.get('/api/config'));
@@ -126,7 +133,7 @@ class AppServices {
     game
       ..detachAll()
       ..dispose();
-    for (final model in [screens, player, leaderboard, presence, carvings, looks, sprites]) {
+    for (final model in [screens, player, leaderboard, presence, carvings, looks, sprites, sfx]) {
       model.dispose();
     }
   }

@@ -84,10 +84,11 @@ class _LanePainter {
     ui.Image? sprite,
     required Color figure,
   }) {
+    final quake = lane.shake * lane.shake * max(4.0, w * 0.025);
     canvas
       ..save()
       ..clipRect(rect)
-      ..translate(rect.left, 0);
+      ..translate(rect.left + sin(climber.t * 83) * quake, cos(climber.t * 71) * quake);
     _sky();
     _path();
     _ground();
@@ -98,6 +99,7 @@ class _LanePainter {
     _ghosts(ghosts);
     _figure(figure, look, sprite);
     _stone();
+    _dust();
     _popups();
     canvas.restore();
   }
@@ -219,7 +221,19 @@ class _LanePainter {
       s: scale * 0.5,
       look: look,
       tint: color,
-      sprite: sprite);
+      sprite: sprite,
+      lean: lane.lean);
+
+  void _dust() {
+    for (final d in lane.dust) {
+      final fade = 1 - d.age / Dust.life;
+      canvas.drawCircle(
+        Offset(d.x * w, toScreen(d.y)),
+        d.size * scale * (1 + d.age),
+        Paint()..color = const Color(0xFFC9B79C).withValues(alpha: 0.55 * fade),
+      );
+    }
+  }
 
   void _stone() {
     final center = Offset(ballX, toScreen(climber.y));

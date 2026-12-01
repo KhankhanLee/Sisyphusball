@@ -18,6 +18,8 @@ class TitleScreen extends StatelessWidget {
     required this.onOpenPage,
     this.onShop,
     this.onChangeNickname,
+    this.muted,
+    this.onToggleSound,
   });
 
   final PlayerModel player;
@@ -30,6 +32,10 @@ class TitleScreen extends StatelessWidget {
 
   /// Shown under the player's name when nicknames are on.
   final VoidCallback? onChangeNickname;
+
+  /// Sound setting, shown in the footer when [onToggleSound] is given.
+  final bool? muted;
+  final VoidCallback? onToggleSound;
 
   String get _whoAmI => switch (player.status) {
         SignInStatus.pending => Copy.checkingAccount,
@@ -72,6 +78,10 @@ class TitleScreen extends StatelessWidget {
         _FooterLink(Copy.privacy, () => onOpenPage('privacy')),
         const Text('·', style: TextStyles.small),
         _FooterLink(Copy.terms, () => onOpenPage('terms')),
+        if (onToggleSound != null) ...[
+          const Text('·', style: TextStyles.small),
+          _FooterLink(muted == true ? Copy.soundOff : Copy.soundOn, onToggleSound!),
+        ],
       ]),
     ]);
   }

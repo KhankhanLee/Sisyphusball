@@ -57,8 +57,10 @@ class Diagnostics implements Observer<AppEvent> {
         final view = PlatformDispatcher.instance.implicitView;
         if (view != null) {
           String insets(ViewPadding p) => '${p.left.round()},${p.top.round()},${p.right.round()},${p.bottom.round()}';
-          report('view', 'padding=${insets(view.padding)} viewPadding=${insets(view.viewPadding)} '
-              'viewInsets=${insets(view.viewInsets)} physical=${view.physicalSize.width.round()}x${view.physicalSize.height.round()}');
+          report(
+              'view',
+              'padding=${insets(view.padding)} viewPadding=${insets(view.viewPadding)} '
+                  'viewInsets=${insets(view.viewInsets)} physical=${view.physicalSize.width.round()}x${view.physicalSize.height.round()}');
         }
 
         final texts = <String>[];
@@ -131,9 +133,7 @@ class Diagnostics implements Observer<AppEvent> {
 
   void report(String event, [String detail = '']) {
     try {
-      _client
-          .post(serverBase.resolve('api/client-log'), body: jsonEncode({'event': event, 'detail': detail}))
-          .ignore();
+      _client.post(serverBase.resolve('api/client-log'), body: jsonEncode({'event': event, 'detail': detail})).ignore();
     } catch (_) {
       // diagnostics must never break the game
     }

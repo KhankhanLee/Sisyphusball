@@ -12,8 +12,7 @@ external _Pi get _pi;
 
 extension type _Pi._(JSObject _) implements JSObject {
   external void init(JSObject options);
-  external JSPromise<_AuthResult> authenticate(
-      JSArray<JSString> scopes, JSFunction onIncompletePaymentFound);
+  external JSPromise<_AuthResult> authenticate(JSArray<JSString> scopes, JSFunction onIncompletePaymentFound);
   @JS('Ads')
   external _Ads? get ads;
   external JSAny? createPayment(JSObject paymentData, JSObject callbacks);
@@ -77,9 +76,8 @@ Future<String> piAuthenticate({required bool sandbox}) async {
   void onIncompletePaymentFound(_Payment payment) {
     _pending = PendingPayment(payment.identifier, payment.transaction?.txid);
   }
-  final auth = await _pi
-      .authenticate(['username'.toJS, 'payments'.toJS].toJS, onIncompletePaymentFound.toJS)
-      .toDart;
+
+  final auth = await _pi.authenticate(['username'.toJS, 'payments'.toJS].toJS, onIncompletePaymentFound.toJS).toDart;
   return auth.accessToken;
 }
 
@@ -127,7 +125,8 @@ Future<PaymentOutcome> piPay(
   }
 
   void onReadyForServerCompletion(String paymentId, String txid) {
-    complete(paymentId, txid).then((_) => finish(PaymentOutcome.completed), onError: (Object _) => finish(PaymentOutcome.failed));
+    complete(paymentId, txid)
+        .then((_) => finish(PaymentOutcome.completed), onError: (Object _) => finish(PaymentOutcome.failed));
   }
 
   void onCancel(JSAny? _) => finish(PaymentOutcome.cancelled);

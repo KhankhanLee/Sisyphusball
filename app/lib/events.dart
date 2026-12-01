@@ -46,6 +46,14 @@ final class StoneCrashed extends AppEvent {
   final int score;
 }
 
+/// A stone climbed past a new meter (one point).
+final class MeterGained extends AppEvent {
+  const MeterGained(this.lane, this.score);
+
+  final int lane;
+  final int score;
+}
+
 /// Every stone of the run is back at the bottom.
 final class RunEnded extends AppEvent {
   const RunEnded(this.mode, this.scores);

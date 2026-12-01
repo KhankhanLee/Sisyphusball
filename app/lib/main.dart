@@ -165,7 +165,7 @@ class _GameShellState extends State<GameShell> {
         GameView(game: s.game, overlay: s.overlay),
         ListenableBuilder(
           listenable:
-              Listenable.merge([s.screens, s.player, s.leaderboard, s.presence, s.carvings, s.looks, s.sprites]),
+              Listenable.merge([s.screens, s.player, s.leaderboard, s.presence, s.carvings, s.looks, s.sprites, s.sfx]),
           builder: (context, _) => _screen(),
         ),
       ]),
@@ -182,6 +182,8 @@ class _GameShellState extends State<GameShell> {
             onOpenPage: _openPage,
             onChangeNickname: _editNickname,
             onShop: s.screens.openShop,
+            muted: s.sfx.muted,
+            onToggleSound: s.sfx.toggleMuted,
           ),
         Screen.solo => SoloHud(game: s.game, player: s.player, presence: s.presence),
         Screen.versus => VersusHud(game: s.game),

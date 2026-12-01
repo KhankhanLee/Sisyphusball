@@ -55,8 +55,7 @@ Widget clampTextScaling(BuildContext context, Widget? child) => MediaQuery.withC
 /// plausible accessibility range are kept; absurd ones are dropped.
 Widget safeTypography(BuildContext context, Widget? child) {
   final data = MediaQuery.of(context);
-  double? within(double? value, double min, double max) =>
-      value != null && value >= min && value <= max ? value : null;
+  double? within(double? value, double min, double max) => value != null && value >= min && value <= max ? value : null;
   return MediaQuery.applyTextStyleOverrides(
     lineHeightScaleFactorOverride: within(data.lineHeightScaleFactorOverride, 0.5, 3),
     letterSpacingOverride: within(data.letterSpacingOverride, -5, 20),

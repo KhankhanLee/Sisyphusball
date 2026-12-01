@@ -13,6 +13,8 @@ abstract final class Copy {
   static const playVersusHint = '2P · one device';
   static const hallOfFame = 'Hall of Fame';
   static const privacy = 'Privacy';
+  static const soundOn = 'Sound: on';
+  static const soundOff = 'Sound: off';
   static const terms = 'Terms';
   static const howTo = 'Hold to push the stone up. Let go and it rolls back down.\n'
       'Slide left or right while holding to steer around the rocks.\n'
