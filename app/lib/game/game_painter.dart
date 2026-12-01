@@ -184,21 +184,63 @@ class _LanePainter {
   }
 
   void _rocks() {
-    final body = Paint()..color = const Color(0xFF6D6273);
-    final shine = Paint()..color = const Color(0x14FFFFFF);
-    for (final rock in climber.mountain.inRange(lo, hi)) {
-      final cx = rock.xAt(climber.t) * w;
-      final rw = rock.width * w, rh = rockThickness * scale;
-      final sy = toScreen(rock.y);
+    for (final obstacle in climber.mountain.inRange(lo, hi)) {
+      switch (obstacle) {
+        case Rock():
+          _rock(obstacle);
+        case Gate():
+          _gate(obstacle);
+      }
+    }
+  }
+
+  void _rock(Rock rock) {
+    final cx = rock.xAt(climber.t) * w;
+    final rw = rock.width * w, rh = rockThickness * scale;
+    final sy = toScreen(rock.y);
+    canvas
+      ..drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromCenter(center: Offset(cx, sy), width: rw, height: rh), Radius.circular(rh / 2)),
+          Paint()..color = const Color(0xFF6D6273))
+      ..drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromLTWH(cx - rw / 2 + 3, sy - rh / 2 + 2, rw - 6, rh * 0.35), Radius.circular(rh / 4)),
+          Paint()..color = const Color(0x14FFFFFF));
+  }
+
+  /// A wall across the path with one opening; the opening glows so the way
+  /// through is easy to read (amber when still, blue when it slides).
+  void _gate(Gate gate) {
+    final sy = toScreen(gate.y);
+    final rh = rockThickness * scale;
+    final gx = gate.gapAt(climber.t) * w, half = gate.gap / 2 * w;
+    final light = gate.speed > 0 ? const Color(0xFF7FC4E8) : const Color(0xFFE8A95B);
+    final top = sy - rh / 2, bottom = sy + rh / 2;
+    canvas.drawRect(
+      Rect.fromLTRB(gx - half, top - rh, gx + half, bottom + rh),
+      Paint()
+        ..shader = RadialGradient(colors: [light.withValues(alpha: 0.22), light.withValues(alpha: 0)])
+            .createShader(Rect.fromCenter(center: Offset(gx, sy), width: half * 2, height: rh * 3)),
+    );
+    final wall = Paint()..color = const Color(0xFF4A4152);
+    final joint = Paint()..color = const Color(0x66000000);
+    final rim = Paint()..color = const Color(0x2EFFFFFF);
+    final brick = max(8.0, scale * 0.7);
+    for (final (l, r) in [(0.0, gx - half), (gx + half, w)]) {
+      if (r - l < 1) continue;
       canvas
-        ..drawRRect(
-            RRect.fromRectAndRadius(
-                Rect.fromCenter(center: Offset(cx, sy), width: rw, height: rh), Radius.circular(rh / 2)),
-            body)
-        ..drawRRect(
-            RRect.fromRectAndRadius(
-                Rect.fromLTWH(cx - rw / 2 + 3, sy - rh / 2 + 2, rw - 6, rh * 0.35), Radius.circular(rh / 4)),
-            shine);
+        ..drawRect(Rect.fromLTRB(l, top, r, bottom), wall)
+        ..drawRect(Rect.fromLTRB(l, top, r, top + 2), rim)
+        ..drawRect(Rect.fromLTRB(l, sy - 0.5, r, sy + 0.5), joint);
+      for (var x = l + brick; x < r - 2; x += brick) {
+        final offset = ((x - l) / brick).round().isEven ? 0.0 : rh / 2;
+        canvas.drawRect(Rect.fromLTWH(x, top + offset, 1, rh / 2), joint);
+      }
+    }
+    final edge = Paint()..color = light.withValues(alpha: 0.85);
+    for (final x in [gx - half, gx + half]) {
+      if (x > 1 && x < w - 1) canvas.drawRect(Rect.fromLTWH(x - 1.5, top, 3, rh), edge);
     }
   }
 

@@ -63,6 +63,9 @@ class SoloResultScreen extends StatelessWidget {
       if (rank != null)
         Text(Copy.rank(rank, players),
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink)),
+      if (standing.weekRank case final weekRank?)
+        Text(Copy.weekRank(weekRank, standing.weekBest),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.accent)),
       const SizedBox(height: 4),
       Text(Copy.lifetime(standing.totalMeters, standing.runs), textAlign: TextAlign.center, style: TextStyles.small),
       if (carved)

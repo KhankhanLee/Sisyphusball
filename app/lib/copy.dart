@@ -120,6 +120,18 @@ abstract final class Copy {
 
   // hall of fame
   static const boardSubtitle = 'Updated live. Every stone is at the bottom.';
+  static const thisWeek = 'This week';
+  static const allTime = 'All time';
+  static const emptyWeek = 'No one has climbed this week\'s mountain yet.';
+
+  /// How long this week's mountain has left.
+  static String newMountainIn(Duration left) {
+    if (left.inDays >= 1) return 'A new mountain in ${left.inDays}d ${left.inHours % 24}h';
+    if (left.inHours >= 1) return 'A new mountain in ${left.inHours}h ${left.inMinutes % 60}m';
+    return 'A new mountain in ${left.inMinutes.clamp(1, 59)}m';
+  }
+
+  static String weekRank(int rank, int best) => 'This week\'s mountain: #$rank with ${best}m';
   static const statPlayers = 'Sisyphi';
   static const statMeters = 'Pushed together';
   static const statSummit = 'At the summit';

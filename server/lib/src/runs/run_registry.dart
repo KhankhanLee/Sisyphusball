@@ -14,11 +14,15 @@ import 'presence.dart';
 int maxReachableScore(Duration elapsed) =>
     (elapsed.inMilliseconds / 1000 * maxPointsPerSecond * 1.15 + 3).floor();
 
+/// A run that was closed with a plausible score.
+typedef FinishedRun = ({int score, int week, int seed});
+
 class _Run {
-  _Run(this.owner, this.startedAt) : lastSeen = startedAt;
+  _Run(this.owner, this.startedAt, this.week, this.seed) : lastSeen = startedAt;
 
   final Identity owner;
   final DateTime startedAt;
+  final int week, seed; // the mountain being climbed
   DateTime lastSeen;
   int height = 0;
 }
@@ -41,11 +45,12 @@ class RunRegistry with Subject<ServerEvent> {
   late final Timer _timer;
   String _lastPublished = '';
 
-  /// Starts a run for [who]; any earlier unfinished run of theirs is dropped.
-  String start(Identity who) {
+  /// Starts a run for [who] on the mountain [seed] of [week]; any earlier
+  /// unfinished run of theirs is dropped.
+  String start(Identity who, {int week = 0, int seed = defaultSeed}) {
     _runs.removeWhere((_, r) => r.owner.uid == who.uid);
     final id = base64Url.encode(List.generate(16, (_) => _random.nextInt(256))).replaceAll('=', '');
-    _runs[id] = _Run(who, DateTime.now());
+    _runs[id] = _Run(who, DateTime.now(), week, seed);
     return id;
   }
 
@@ -57,16 +62,16 @@ class RunRegistry with Subject<ServerEvent> {
     run.lastSeen = DateTime.now();
   }
 
-  /// Closes the run and returns [score] once it is proven plausible.
-  /// A run can be finished only once, and only by its owner.
-  int finish(String runId, Identity who, Object? score) {
+  /// Closes the run and returns [score] (with the run's mountain) once it is
+  /// proven plausible. A run can be finished only once, and only by its owner.
+  FinishedRun finish(String runId, Identity who, Object? score) {
     final run = _owned(runId, who);
     _runs.remove(runId);
     if (score is! int || score < 0) throw HttpError(400, 'invalid score');
     if (score > maxReachableScore(DateTime.now().difference(run.startedAt))) {
       throw HttpError(422, 'score is faster than the stone can roll');
     }
-    return score;
+    return (score: score, week: run.week, seed: run.seed);
   }
 
   Presence presence() {

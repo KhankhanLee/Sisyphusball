@@ -14,6 +14,7 @@ import '../nicknames/nickname_service.dart';
 import '../payments/payment_desk.dart';
 import '../events.dart';
 import '../live/observers.dart';
+import '../runs/mountain_calendar.dart';
 import '../runs/run_registry.dart';
 import '../scores/score_service.dart';
 import 'client_log.dart';
@@ -24,14 +25,14 @@ import 'middleware.dart';
 
 /// Thin HTTP controllers: parse the request, call a service, render JSON.
 ///
-///   GET  /api/config               {sandbox, allowGuest, seed}
+///   GET  /api/config               {sandbox, allowGuest, seed, week, weekEndsAt}
 ///   POST /api/auth                 {accessToken} | {guest, name}
 ///   GET  /api/me                   (bearer)
 ///   POST /api/me/nickname          (bearer) {nickname}         (NICKNAMES)
 ///   GET  /api/me/look              (bearer) → {look, owned}    characters & skins
 ///   POST /api/me/look              (bearer) {character, skin} → {look, owned}
 ///   GET  /api/leaderboard
-///   POST /api/runs                 (bearer) → {runId, seed}
+///   POST /api/runs                 (bearer) {seed} → {runId, seed, week}
 ///   POST /api/runs/{id}/progress   (bearer) {height}
 ///   POST /api/runs/{id}/finish     (bearer) {score}
 ///   GET  /api/carvings             words carved into the mountain
@@ -48,6 +49,7 @@ class ApiRoutes {
     required this.auth,
     required this.scores,
     required this.runs,
+    required this.calendar,
     required this.carvings,
     required this.looks,
     required this.payDesk,
@@ -61,6 +63,7 @@ class ApiRoutes {
   final AuthService auth;
   final ScoreService scores;
   final RunRegistry runs;
+  final MountainCalendar calendar;
   final CarvingService carvings;
   final LookService looks;
   final PaymentDesk payDesk;
@@ -97,7 +100,9 @@ class ApiRoutes {
       jsonResponse({
         'sandbox': config.sandbox,
         'allowGuest': config.allowGuests,
-        'seed': config.seed,
+        'seed': calendar.seed,
+        'week': calendar.week,
+        if (calendar.endsAt case final ends?) 'weekEndsAt': ends.millisecondsSinceEpoch,
         if (config.debugShots) 'debugShots': true,
         if (payDesk.enabled) 'carvePrice': config.carvePrice,
         if (payDesk.enabled) 'shop': true,
@@ -149,9 +154,14 @@ class ApiRoutes {
 
   Response _leaderboard(Request _) => jsonResponse(scores.leaderboard().toJson());
 
-  Response _startRun(Request req) {
+  /// The client says which mountain it is on; a run counts for that week,
+  /// as long as it is this week's or last week's mountain.
+  Future<Response> _startRun(Request req) async {
     final who = auth.requireSession(req.headers['authorization']);
-    return jsonResponse({'runId': runs.start(who), 'seed': config.seed});
+    final week = calendar.weekOfSeed((await readJson(req))['seed']);
+    if (week == null) throw HttpError(409, 'this mountain is gone; reload for this week\'s');
+    final seed = calendar.seedOf(week);
+    return jsonResponse({'runId': runs.start(who, week: week, seed: seed), 'seed': seed, 'week': week});
   }
 
   Future<Response> _progress(Request req, String id) async {
@@ -163,10 +173,10 @@ class ApiRoutes {
 
   Future<Response> _finish(Request req, String id) async {
     final who = auth.requireSession(req.headers['authorization']);
-    final score = runs.finish(id, who, (await readJson(req))['score']);
-    final result = scores.record(who, score);
+    final run = runs.finish(id, who, (await readJson(req))['score']);
+    final result = scores.record(who, run.score, week: run.week);
     return jsonResponse({
-      'score': score,
+      'score': run.score,
       'isBest': result.isBest,
       'standing': result.standing.toJson(),
       'stats': scores.leaderboard().totals.toJson(),

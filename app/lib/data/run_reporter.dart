@@ -16,10 +16,14 @@ import 'models.dart';
 ///  * a [Subject] for the rest of the app — announces [RunRegistered] and
 ///    [RunRecorded].
 class RunReporter with Subject<AppEvent> implements Observer<AppEvent> {
-  RunReporter(this._api, {required this.currentHeight, this.interval = const Duration(seconds: 1)});
+  RunReporter(this._api,
+      {required this.currentHeight, this.currentSeed, this.interval = const Duration(seconds: 1)});
 
   final ApiClient _api;
   final double Function() currentHeight;
+
+  /// The mountain being climbed, so the run counts for the right week.
+  final int Function()? currentSeed;
   final Duration interval;
 
   Future<String?>? _registration;
@@ -49,7 +53,8 @@ class RunReporter with Subject<AppEvent> implements Observer<AppEvent> {
 
   Future<String?> _register() async {
     try {
-      final id = (await _api.post('/api/runs'))['runId'] as String;
+      final seed = currentSeed?.call();
+      final id = (await _api.post('/api/runs', {if (seed != null) 'seed': seed}))['runId'] as String;
       notify(RunRegistered(id));
       return id;
     } catch (_) {

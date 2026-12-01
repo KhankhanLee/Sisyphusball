@@ -5,10 +5,16 @@ void main() {
   test('the same seed builds the same mountain', () {
     final a = Mountain(42)..ensure(300);
     final b = Mountain(42)..ensure(300);
-    expect(a.rocks.length, b.rocks.length);
-    for (var i = 0; i < a.rocks.length; i++) {
-      expect(a.rocks[i].y, b.rocks[i].y);
-      expect(a.rocks[i].xAt(3.7), b.rocks[i].xAt(3.7));
+    expect(a.obstacles.length, b.obstacles.length);
+    for (var i = 0; i < a.obstacles.length; i++) {
+      final (x, y) = (a.obstacles[i], b.obstacles[i]);
+      expect(x.y, y.y);
+      expect(x.runtimeType, y.runtimeType);
+      for (final t in [0.0, 3.7, 11.2]) {
+        for (final bx in [0.1, 0.5, 0.9]) {
+          expect(x.hits(t, x.y, bx), y.hits(t, y.y, bx));
+        }
+      }
     }
   });
 
@@ -22,7 +28,7 @@ void main() {
 
   test('rocks stay inside the path', () {
     final m = Mountain()..ensure(500);
-    for (final r in m.rocks) {
+    for (final r in m.obstacles.whereType<Rock>()) {
       for (var t = 0.0; t < 20; t += 0.37) {
         final x = r.xAt(t);
         expect(x - r.width / 2, greaterThanOrEqualTo(-1e-9));
@@ -77,7 +83,7 @@ void main() {
   });
 
   test('a careful player gets through the warm-up on the real mountain', () {
-    expect(cautiousBotScore(Mountain()), greaterThanOrEqualTo(warmUpHeight));
+    expect(carefulClimb(Mountain()), greaterThanOrEqualTo(warmUpHeight));
   });
 
   test('steering moves across the path no faster than maxSide, and not into the walls', () {
@@ -112,6 +118,73 @@ void main() {
     expect(dodged.y, greaterThan(8));
   });
 
+  test('above the warm-up the mountain also has gates, some of them sliding', () {
+    final m = Mountain()..ensure(1000);
+    final gates = m.obstacles.whereType<Gate>().toList();
+    expect(gates, isNotEmpty);
+    expect(gates.every((g) => g.y >= gateHeight), isTrue);
+    expect(gates.where((g) => g.speed > 0).every((g) => g.y >= slidingGateHeight), isTrue);
+    expect(gates.where((g) => g.speed > 0), isNotEmpty);
+    for (final g in gates) {
+      for (var t = 0.0; t < 20; t += 0.53) {
+        final x = g.gapAt(t);
+        expect(x - g.gap / 2, greaterThanOrEqualTo(-1e-9));
+        expect(x + g.gap / 2, lessThanOrEqualTo(1 + 1e-9));
+      }
+    }
+  });
+
+  test('the warm-up is the same rocks as before gates existed', () {
+    final rocks = (Mountain(7)..ensure(warmUpHeight)).obstacles.where((o) => o.y < warmUpHeight);
+    expect(rocks.every((o) => o is Rock), isTrue);
+  });
+
+  test('a gate stops a stone pushed straight up, unless it is steered into the opening', () {
+    Climber climb(double steerTo) {
+      final c = Climber(_GateMountain(6, const Gate(y: 6, gap: 0.3, phase: 0.2)))..steerTo(steerTo);
+      for (var i = 0; i < 300 && c.state == ClimbState.climbing; i++) {
+        c.step(1 / 60, pushing: true);
+      }
+      return c;
+    }
+
+    final gate = const Gate(y: 6, gap: 0.3, phase: 0.2);
+    expect(gate.gapAt(0), closeTo(0.15 + 0.2 * 0.7, 1e-9));
+    expect(climb(0.5).state, isNot(ClimbState.climbing), reason: 'the opening is off to the left');
+    final through = climb(gate.gapAt(0));
+    expect(through.state, ClimbState.climbing);
+    expect(through.y, greaterThan(8));
+  });
+
+  test('a sliding gate moves its opening over time', () {
+    const g = Gate(y: 10, gap: 0.3, phase: 0, speed: 0.1);
+    expect(g.gapAt(0), closeTo(0.15, 1e-9));
+    expect(g.gapAt(3), greaterThan(g.gapAt(0)));
+    expect(g.hits(0, 10, 0.15), isFalse);
+    expect(g.hits(0, 10, 0.8), isTrue);
+    expect(g.hits(0, 12, 0.8), isFalse, reason: 'not at its height');
+  });
+
+  test('weeks start on Monday 00:00 UTC and each has its own mountain', () {
+    final monday = DateTime.utc(2026, 11, 30);
+    final week = weekOf(monday);
+    expect(weekOf(monday.subtract(const Duration(milliseconds: 1))), week - 1);
+    expect(weekOf(DateTime.utc(2026, 12, 6, 23, 59)), week);
+    expect(weekStart(week), monday);
+    expect(weekStart(week).weekday, DateTime.monday);
+    expect(weeklySeed(defaultSeed, week), weeklySeed(defaultSeed, week));
+    expect(weeklySeed(defaultSeed, week), isNot(weeklySeed(defaultSeed, week + 1)));
+    expect(weeklySeed(defaultSeed, week), greaterThan(0));
+  });
+
+  test('every week\'s warm-up can be climbed with care', () {
+    final week = weekOf(DateTime.utc(2026, 12, 1));
+    for (var w = week; w < week + 12; w++) {
+      expect(carefulClimb(Mountain(weeklySeed(defaultSeed, w))), greaterThanOrEqualTo(warmUpHeight),
+          reason: 'week $w');
+    }
+  });
+
   test('tiers', () {
     expect(tierFor(0).name, 'Pebble at the Bottom');
     expect(tierFor(99).min, 50);
@@ -129,7 +202,7 @@ class _EmptyMountain extends Mountain {
 /// A rock as wide as the path at [height]: it cannot be passed.
 class _WallMountain extends Mountain {
   _WallMountain(double height) {
-    rocks.add(Rock(y: height, width: 1, speed: 0, phase: 0, dir: 1));
+    obstacles.add(Rock(y: height, width: 1, speed: 0, phase: 0, dir: 1));
   }
 
   @override
@@ -139,29 +212,19 @@ class _WallMountain extends Mountain {
 /// A still rock, 30% of the path wide, right in the middle at [height].
 class _PillarMountain extends Mountain {
   _PillarMountain(double height) {
-    rocks.add(Rock(y: height, width: 0.3, speed: 0, phase: 0.5, dir: 1));
+    obstacles.add(Rock(y: height, width: 0.3, speed: 0, phase: 0.5, dir: 1));
   }
 
   @override
   void ensure(double height) {}
 }
 
-/// A cautious player: pushes only while the rocks just above stay clear of
-/// the stone for the next [look] seconds, otherwise lets it slide.
-int cautiousBotScore(Mountain m, {double look = 0.5, double maxSeconds = 600}) {
-  final c = Climber(m);
-  var elapsed = 0.0;
-  while (c.state == ClimbState.climbing && elapsed < maxSeconds) {
-    var clear = true;
-    for (final rock in m.inRange(c.y, c.y + 3)) {
-      for (var k = 0; k <= 10 && clear; k++) {
-        final dt = look * k / 10;
-        final y = (c.y + c.v * dt + 0.5 * Phys.pushAcc * dt * dt).clamp(c.y, c.y + Phys.maxUp * dt);
-        if (rock.hits(c.t + dt, y)) clear = false;
-      }
-    }
-    c.step(1 / 60, pushing: clear);
-    elapsed += 1 / 60;
+/// A single [gate] at [height].
+class _GateMountain extends Mountain {
+  _GateMountain(double height, Gate gate) {
+    obstacles.add(gate);
   }
-  return c.score;
+
+  @override
+  void ensure(double height) {}
 }

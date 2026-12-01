@@ -47,7 +47,7 @@ class AppServices {
     game = GameController();
     feed = LiveFeed();
     auth = AuthService(this.api, authStrategies ?? [const PiAuthStrategy(), GuestAuthStrategy(askGuestName)]);
-    reporter = RunReporter(this.api, currentHeight: () => game.height);
+    reporter = RunReporter(this.api, currentHeight: () => game.height, currentSeed: () => game.seed);
     overlay = SceneOverlayModel(
       player: player,
       leaderboard: leaderboard,
@@ -102,6 +102,8 @@ class AppServices {
   final sprites = Sprites();
   late final SceneOverlayModel overlay;
 
+  ServerSettings? _settings;
+
   /// Connects to the live feed, loads the server settings and signs in.
   Future<void> start() async {
     feed.connect();
@@ -114,6 +116,7 @@ class AppServices {
       auth.fail('${Copy.signInFailed} $e');
       return;
     }
+    _settings = settings;
     game.seed = settings.seed;
     carvings.setPrice(settings.carvePrice);
     player.enableNicknames(settings.nicknames);
@@ -122,6 +125,20 @@ class AppServices {
     if (player.signedIn) {
       await carve.settle(takePendingPayment());
       await shop.load();
+    }
+  }
+
+  /// Moves to the new mountain if this week's has been replaced while the
+  /// app stayed open. Call before starting a run.
+  Future<void> ensureCurrentMountain({DateTime? now}) async {
+    final settings = _settings;
+    if (settings == null || !settings.isStale(now ?? DateTime.now())) return;
+    try {
+      final fresh = ServerSettings.fromJson(await api.get('/api/config'));
+      _settings = fresh;
+      game.seed = fresh.seed;
+    } catch (_) {
+      // offline: keep climbing last week's mountain
     }
   }
 

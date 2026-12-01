@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sisyphusball/app_services.dart';
 import 'package:sisyphusball/copy.dart';
+import 'package:sisyphusball/data/models.dart';
+import 'package:sisyphusball/events.dart';
 import 'package:sisyphusball/game/game_controller.dart';
 import 'package:sisyphusball/main.dart';
 import 'package:sisyphusball/models/screen_model.dart';
+import 'package:sisyphusball/ui/screens/hall_of_fame_screen.dart';
 
 AppServices offlineServices() => AppServices(askGuestName: () async => 'tester', authStrategies: const []);
 
@@ -43,9 +46,42 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: GameShell(services: s)));
     await tester.tap(button(Copy.hallOfFame));
     await tester.pump();
+    expect(find.text(Copy.emptyWeek), findsOneWidget, reason: 'opens on this week\'s mountain');
+    await tester.tap(find.text(Copy.allTime));
+    await tester.pump();
     expect(find.text(Copy.emptyBoard), findsOneWidget);
     await tester.tap(button(Copy.back));
     await tester.pump();
     expect(s.screens.screen, Screen.title);
+  });
+
+  testWidgets('the weekly board shows this week\'s bests and when the mountain changes', (tester) async {
+    final s = offlineServices();
+    s.leaderboard.onEvent(BoardUpdated(
+      const [BoardEntry(rank: 1, username: 'old_hand', best: 300)],
+      const WorldStats(players: 2),
+      WeekBoard(
+        top: const [BoardEntry(rank: 1, username: 'newcomer', best: 42)],
+        endsAt: DateTime.utc(2026, 12, 7),
+      ),
+    ));
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: HallOfFameScreen(
+          leaderboard: s.leaderboard,
+          presence: s.presence,
+          me: 'newcomer',
+          onBack: () {},
+          now: () => DateTime.utc(2026, 12, 4, 21, 30),
+        ),
+      ),
+    ));
+    expect(find.text('42m'), findsOneWidget);
+    expect(find.text('300m'), findsNothing);
+    expect(find.text(Copy.newMountainIn(const Duration(days: 2, hours: 2, minutes: 30))), findsOneWidget);
+    expect(find.textContaining('2d 2h'), findsOneWidget);
+    await tester.tap(find.text(Copy.allTime));
+    await tester.pump();
+    expect(find.text('300m'), findsOneWidget);
   });
 }

@@ -80,10 +80,11 @@ final class RunRecorded extends AppEvent {
 // ---- from LiveFeed ----
 
 final class BoardUpdated extends AppEvent {
-  const BoardUpdated(this.top, this.stats);
+  const BoardUpdated(this.top, this.stats, [this.week = const WeekBoard()]);
 
-  final List<BoardEntry> top;
+  final List<BoardEntry> top; // all time
   final WorldStats stats;
+  final WeekBoard week;
 }
 
 final class PresenceUpdated extends AppEvent {

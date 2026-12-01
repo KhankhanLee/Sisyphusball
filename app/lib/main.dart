@@ -107,7 +107,10 @@ class _GameShellState extends State<GameShell> {
         },
       );
 
-  void _play(GameMode mode) => s.game.start(mode);
+  Future<void> _play(GameMode mode) async {
+    await s.ensureCurrentMountain();
+    s.game.start(mode);
+  }
 
   void _openPage(String path) => launchUrl(serverBase.resolve(path)).ignore();
 

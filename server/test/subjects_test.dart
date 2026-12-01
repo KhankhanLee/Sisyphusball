@@ -27,7 +27,7 @@ void main() {
 
     final id = runs.start(alice);
     runs.progress(id, alice, 1);
-    scores.record(alice, runs.finish(id, alice, 0));
+    scores.record(alice, runs.finish(id, alice, 0).score);
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
     expect(seen, containsAll([LeaderboardChanged, PresenceChanged]));
