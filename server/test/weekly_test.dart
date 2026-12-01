@@ -67,7 +67,7 @@ void main() {
 
     setUp(() async {
       app = SisyphusServer(
-        config: const ServerConfig(allowGuests: true),
+        config: const ServerConfig(allowGuests: true, replayCheck: false),
         repository: InMemoryScoreRepository(),
         verifyPiToken: (_) async => throw StateError('no Pi here'),
         log: IOSink(StreamController<List<int>>().sink),

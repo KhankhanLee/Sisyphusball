@@ -32,6 +32,7 @@ class _Run {
 /// set of live climbers (or their heights) changes, checked every [tick].
 class RunRegistry with Subject<ServerEvent> {
   RunRegistry({
+    this.verifyReplays = false,
     this.tick = const Duration(seconds: 1),
     this.staleAfter = const Duration(seconds: 5),
     this.expireAfter = const Duration(hours: 1),
@@ -41,6 +42,9 @@ class RunRegistry with Subject<ServerEvent> {
   }
 
   final Duration tick, staleAfter, expireAfter;
+
+  /// Whether [finish] replays the climb's inputs and checks the score.
+  final bool verifyReplays;
   final Random _random;
   final _runs = <String, _Run>{};
   late final Timer _timer;
@@ -66,15 +70,35 @@ class RunRegistry with Subject<ServerEvent> {
   }
 
   /// Closes the run and returns [score] (with the run's mountain) once it is
-  /// proven plausible. A run can be finished only once, and only by its owner.
-  FinishedRun finish(String runId, Identity who, Object? score) {
+  /// proven: no faster than the stone can roll and, with [verifyReplays],
+  /// exactly what replaying the climb's [frames] and [inputs] on its
+  /// mountain earns. A run can be finished only once, and only by its owner.
+  FinishedRun finish(String runId, Identity who, Object? score, {Object? frames, Object? inputs}) {
     final run = _owned(runId, who);
     _runs.remove(runId);
     if (score is! int || score < 0) throw HttpError(400, 'invalid score');
-    if (score > maxReachableScore(DateTime.now().difference(run.startedAt))) {
+    final elapsed = DateTime.now().difference(run.startedAt);
+    if (score > maxReachableScore(elapsed)) {
       throw HttpError(422, 'score is faster than the stone can roll');
     }
+    if (verifyReplays) _verify(run, score, frames, inputs, elapsed);
     return (score: score, week: run.week, seed: run.seed);
+  }
+
+  void _verify(_Run run, int score, Object? frames, Object? inputs, Duration elapsed) {
+    if (frames == null || inputs == null) throw HttpError(400, 'this version of the game is too old; reload it');
+    if (frames is int && frames * frameTime > elapsed.inMilliseconds / 1000 * 1.1 + 5) {
+      throw HttpError(422, 'the climb took longer than the run');
+    }
+    final Climber replayed;
+    try {
+      replayed = replay(Mountain(run.seed), frames: frames, inputs: inputs);
+    } on ReplayError catch (e) {
+      throw HttpError(400, 'invalid climb record: ${e.message}');
+    }
+    if (replayed.state != ClimbState.over || replayed.score != score) {
+      throw HttpError(422, 'the climb does not add up to that score');
+    }
   }
 
   Presence presence() {

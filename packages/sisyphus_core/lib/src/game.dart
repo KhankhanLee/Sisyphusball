@@ -231,8 +231,16 @@ class Climber {
     state = ClimbState.climbing;
   }
 
+  /// Steering is in steps of 1/[steerSteps] of the path, so a recorded
+  /// climb replays exactly.
+  static const int steerSteps = 1024;
+  static final int _minStep = (minX * steerSteps).ceil(), _maxStep = (maxX * steerSteps).floor();
+
   /// Steers towards [x] across the path (kept off the walls).
-  void steerTo(double x) => targetX = x.clamp(minX, maxX);
+  void steerTo(double x) => targetX = steerStep(x) / steerSteps;
+
+  /// [x] as a whole number of steering steps, kept off the walls.
+  static int steerStep(double x) => x.isNaN ? steerSteps ~/ 2 : (x * steerSteps).round().clamp(_minStep, _maxStep);
 
   StepEvents step(double dt, {required bool pushing}) {
     final ev = StepEvents();

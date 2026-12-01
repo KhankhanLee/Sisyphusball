@@ -21,7 +21,7 @@ void main() {
 
   setUp(() async {
     app = SisyphusServer(
-      config: const ServerConfig(allowGuests: true),
+      config: const ServerConfig(allowGuests: true, replayCheck: false), // replays: see replay_test.dart
       repository: InMemoryScoreRepository(),
       verifyPiToken: fakeVerify,
       log: IOSink(StreamController<List<int>>().sink),

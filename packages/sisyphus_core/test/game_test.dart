@@ -88,18 +88,20 @@ void main() {
 
   test('steering moves across the path no faster than maxSide, and not into the walls', () {
     final c = Climber(_EmptyMountain())..steerTo(-5);
-    expect(c.targetX, Climber.minX);
+    expect(c.targetX, closeTo(Climber.minX, 1 / Climber.steerSteps)); // whole steering steps
+    expect(c.targetX, greaterThanOrEqualTo(Climber.minX));
     c.step(0.1, pushing: true);
     expect(0.5 - c.x, closeTo(Phys.maxSide / laneWidth * 0.1, 1e-9));
     for (var i = 0; i < 120; i++) {
       c.step(1 / 60, pushing: true);
     }
-    expect(c.x, Climber.minX);
+    expect(c.x, c.targetX);
     c.steerTo(5);
     for (var i = 0; i < 240; i++) {
       c.step(1 / 60, pushing: true);
     }
-    expect(c.x, Climber.maxX);
+    expect(c.x, c.targetX);
+    expect(c.x, lessThanOrEqualTo(Climber.maxX));
   });
 
   test('a rock in the middle of the path can be passed by steering around it', () {

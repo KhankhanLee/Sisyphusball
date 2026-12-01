@@ -40,6 +40,13 @@ class Lane {
 
   /// Held steering keys: -1 left, 1 right, 0 none.
   int steering = 0;
+
+  /// Where the finger is steering to, before rounding to a steering step,
+  /// so slow drags still add up.
+  double aim = 0.5;
+
+  /// Everything the player did, for the server to replay.
+  final log = InputLog();
   final popups = <Popup>[];
 
   /// Screen shake after a crash: 1 right at the hit, fading to 0.
@@ -84,8 +91,9 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
   /// Steers [lane]'s stone by [dx] path widths (a finger dragged sideways).
   void steerBy(int lane, double dx) {
     if (mode == GameMode.idle || lane >= lanes.length) return;
-    final c = lanes[lane].climber;
-    c.steerTo(c.targetX + dx);
+    final l = lanes[lane];
+    l.aim = (l.aim + dx).clamp(0.0, 1.0);
+    l.climber.steerTo(l.aim);
   }
 
   /// Keyboard steering for [lane]: -1 left, 1 right, 0 stop.
@@ -93,14 +101,44 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
     if (lane < lanes.length) lanes[lane].steering = dir;
   }
 
+  double _pending = 0; // time not yet simulated, less than one frame
+
+  /// Advances by [dt] seconds of real time. The climb itself always moves in
+  /// whole frames of [frameTime], so it can be replayed exactly; at most a
+  /// few per call, so a backgrounded tab does not teleport the stone.
   void tick(double dt) {
-    dt = min(dt, 0.05); // a backgrounded tab must not teleport the stone
+    _pending = min(_pending + dt, frameTime * 6);
+    while (_pending >= frameTime) {
+      _pending -= frameTime;
+      _frame();
+    }
+    dt = min(dt, 0.1);
+    for (final lane in lanes) {
+      _followCamera(lane, dt);
+      _agePopups(lane, dt);
+      _settle(lane, dt);
+    }
     final playing = mode != GameMode.idle;
-    var allDown = playing;
+    if (playing && lanes.every((l) => l.climber.state == ClimbState.over)) {
+      final ended = mode;
+      mode = GameMode.idle;
+      notify(RunEnded(ended, [for (final l in lanes) l.climber.score], [for (final l in lanes) l.log]));
+    }
+    notifyListeners();
+  }
+
+  void _frame() {
+    final playing = mode != GameMode.idle;
     for (final (i, lane) in lanes.indexed) {
       final c = lane.climber;
-      if (playing && lane.steering != 0) c.steerTo(c.x + lane.steering * 0.2);
-      final ev = c.step(dt, pushing: playing && lane.pushing);
+      if (c.state == ClimbState.over) continue;
+      if (playing && lane.steering != 0) {
+        c.steerTo(c.x + lane.steering * 0.2);
+        lane.aim = c.targetX;
+      }
+      final pushing = playing && lane.pushing;
+      if (playing) lane.log.add(pushing: pushing, targetX: c.targetX);
+      final ev = c.step(frameTime, pushing: pushing);
       for (var k = 0; k < ev.gained; k++) {
         lane.popups.add(Popup(c.score.toDouble()));
       }
@@ -109,21 +147,12 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
         _crashEffects(lane);
         notify(StoneCrashed(i, c.score));
       }
-      allDown &= c.state == ClimbState.over;
-      _followCamera(lane, dt);
-      _agePopups(lane, dt);
-      _settle(lane, dt);
     }
-    if (allDown) {
-      final ended = mode;
-      mode = GameMode.idle;
-      notify(RunEnded(ended, [for (final l in lanes) l.climber.score]));
-    }
-    notifyListeners();
   }
 
   void _setUp(GameMode newMode) {
     mode = newMode;
+    _pending = 0;
     mountain = Mountain(seed);
     lanes = [for (var i = 0; i < (newMode == GameMode.versus ? 2 : 1); i++) Lane(mountain)];
   }

@@ -34,7 +34,7 @@ import 'middleware.dart';
 ///   GET  /api/leaderboard
 ///   POST /api/runs                 (bearer) {seed} → {runId, seed, week}
 ///   POST /api/runs/{id}/progress   (bearer) {height, x}
-///   POST /api/runs/{id}/finish     (bearer) {score}
+///   POST /api/runs/{id}/finish     (bearer) {score, frames, inputs}   replayed (REPLAY_CHECK)
 ///   GET  /api/carvings             words carved into the mountain
 ///   POST /api/payments/approve     (bearer) {paymentId}        carvings, skins
 ///   POST /api/payments/complete    (bearer) {paymentId, txid}
@@ -174,7 +174,8 @@ class ApiRoutes {
 
   Future<Response> _finish(Request req, String id) async {
     final who = auth.requireSession(req.headers['authorization']);
-    final run = runs.finish(id, who, (await readJson(req))['score']);
+    final body = await readJson(req, maxBytes: 2 * 1024 * 1024); // an hour's inputs at most
+    final run = runs.finish(id, who, body['score'], frames: body['frames'], inputs: body['inputs']);
     final result = scores.record(who, run.score, week: run.week);
     return jsonResponse({
       'score': run.score,

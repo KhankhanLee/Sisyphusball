@@ -37,8 +37,8 @@ class RunReporter with Subject<AppEvent> implements Observer<AppEvent> {
     switch (event) {
       case RunStarted(mode: GameMode.solo):
         _begin();
-      case RunEnded(mode: GameMode.solo, :final scores):
-        _finish(scores.first);
+      case RunEnded(mode: GameMode.solo, :final scores, :final logs):
+        _finish(scores.first, logs.firstOrNull);
       default:
         break;
     }
@@ -67,17 +67,17 @@ class RunReporter with Subject<AppEvent> implements Observer<AppEvent> {
     }
   }
 
-  Future<void> _finish(int score) async {
+  Future<void> _finish(int score, InputLog? log) async {
     _heartbeat?.cancel();
     // A stone can crash before the server has even answered; wait for it.
     final id = await _registration;
     _registration = null;
-    notify(RunRecorded(id == null ? RunResult(score: score, error: Copy.notRecorded) : await _submit(id, score)));
+    notify(RunRecorded(id == null ? RunResult(score: score, error: Copy.notRecorded) : await _submit(id, score, log)));
   }
 
-  Future<RunResult> _submit(String id, int score) async {
+  Future<RunResult> _submit(String id, int score, InputLog? log) async {
     try {
-      final res = await _api.post('/api/runs/$id/finish', {'score': score});
+      final res = await _api.post('/api/runs/$id/finish', {'score': score, ...?log?.toJson()});
       return RunResult(
         score: score,
         isBest: res['isBest'] as bool? ?? false,

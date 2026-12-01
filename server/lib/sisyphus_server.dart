@@ -67,7 +67,7 @@ class SisyphusServer {
     IOSink? log,
   })  : _log = log,
         calendar = calendar ?? MountainCalendar(baseSeed: config.seed, weekly: config.weeklyMountain),
-        runs = RunRegistry() {
+        runs = RunRegistry(verifyReplays: config.replayCheck) {
     scores = ScoreService(repository, boardSize: config.leaderboardSize, calendar: this.calendar);
     nicknames = NicknameService(
       nicknameStore ?? NicknameStore(),

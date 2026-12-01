@@ -86,4 +86,31 @@ void main() {
     await again.loadSettings();
     expect(again.muted, isTrue);
   });
+
+  test('the climb moves in whole frames and its record replays to the same score', () {
+    final game = GameController(random: Random(2));
+    final ended = <RunEnded>[];
+    game
+      ..attach(CallbackObserver((e) {
+        if (e is RunEnded) ended.add(e);
+      }))
+      ..start(GameMode.solo)
+      ..setPushing(0, true);
+    final jitter = Random(5);
+    var t = 0.0;
+    while (ended.isEmpty && t < 300) {
+      final dt = 0.008 + jitter.nextDouble() * 0.02; // uneven display frames
+      if (jitter.nextDouble() < 0.02) game.steerBy(0, (jitter.nextDouble() - 0.5) * 0.3);
+      if (jitter.nextDouble() < 0.01) game.setPushing(0, jitter.nextBool());
+      game.tick(dt);
+      t += dt;
+    }
+    final run = ended.single;
+    final log = run.logs.single;
+    final c = game.lanes.single.climber;
+    expect(c.t, closeTo(log.frames * frameTime, 1e-6));
+    final again = replay(Mountain(game.seed), frames: log.frames, inputs: log.changes);
+    expect(again.score, run.scores.single);
+    expect(again.state, ClimbState.over);
+  });
 }

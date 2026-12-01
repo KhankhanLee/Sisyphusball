@@ -6,4 +6,5 @@ export 'src/game.dart';
 export 'src/looks.dart';
 export 'src/observer.dart';
 export 'src/ranks.dart';
+export 'src/replay.dart';
 export 'src/week.dart';

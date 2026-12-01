@@ -1,3 +1,5 @@
+import 'package:sisyphus_core/sisyphus_core.dart';
+
 import 'data/models.dart';
 import 'game/scene.dart' show GameMode;
 
@@ -56,10 +58,13 @@ final class MeterGained extends AppEvent {
 
 /// Every stone of the run is back at the bottom.
 final class RunEnded extends AppEvent {
-  const RunEnded(this.mode, this.scores);
+  const RunEnded(this.mode, this.scores, [this.logs = const []]);
 
   final GameMode mode;
   final List<int> scores; // one per lane
+
+  /// What each player did, frame by frame (for the server to replay).
+  final List<InputLog> logs;
 }
 
 // ---- from RunReporter ----
