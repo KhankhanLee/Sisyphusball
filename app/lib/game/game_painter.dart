@@ -55,6 +55,9 @@ class _LanePainter {
 
   static const _anchor = 0.68;
 
+  /// Bottom of the score shown over the top of a solo climb.
+  static const _hudBottom = 130.0;
+
   final Canvas canvas;
   final Rect rect;
   final Lane lane;
@@ -66,7 +69,6 @@ class _LanePainter {
   double get h => rect.height;
   double get pathLeft => w * 0.04;
   double get pathRight => w * 0.96;
-  double get centerX => w / 2;
 
   /// Where the stone (and Sisyphus under it) is across the path.
   double get ballX => climber.x * w;
@@ -167,19 +169,29 @@ class _LanePainter {
     }
   }
 
+  /// 0 under the score at the top of the screen, 1 below it: words and
+  /// names fade out there instead of running into it.
+  double _belowHud(double sy) => ((sy - _hudBottom) / 48).clamp(0.0, 1.0);
+
   /// Carved words, cut into the left wall of the path at their height. When
-  /// several share a height, only the newest few are shown.
+  /// several share a height, only the newest few are shown. Words at a
+  /// 10 m line start after its label.
   void _engravings(List<Engraving> engravings) {
     final perHeight = <int, int>{};
-    final ink = const Color(0xB3C9B79C);
-    final groove = Paint()..color = const Color(0x40C9B79C);
     for (final e in engravings.reversed) {
       if (e.height < lo || e.height > hi) continue;
       final slot = perHeight.update(e.height.round(), (n) => n + 1, ifAbsent: () => 0);
       if (slot > 2) continue;
       final sy = toScreen(e.height) - slot * (fontSize + 6);
-      canvas.drawRect(Rect.fromLTWH(pathLeft, sy, 3, fontSize + 2), groove);
-      _text('“${e.text}” — ${e.author}', Offset(pathLeft + 8, sy + fontSize / 2 + 1), ink, italic: true);
+      final fade = _belowHud(sy);
+      if (fade == 0) continue;
+      final nearLabel = slot == 0 && (e.height - (e.height / 10).round() * 10).abs() < 0.8;
+      final left = pathLeft + (nearLabel ? fontSize * 2.6 : 0);
+      canvas.drawRect(Rect.fromLTWH(left, sy, 3, fontSize + 2),
+          Paint()..color = const Color(0x40C9B79C).withValues(alpha: 0.25 * fade));
+      _text('“${e.text}” — ${e.author}', Offset(left + 8, sy + fontSize / 2 + 1),
+          const Color(0xFFC9B79C).withValues(alpha: 0.7 * fade),
+          italic: true);
     }
   }
 
@@ -250,8 +262,10 @@ class _LanePainter {
     for (final g in ghosts) {
       if (g.height < lo || g.height > hi) continue;
       final sy = toScreen(g.height);
-      canvas.drawCircle(Offset(centerX, sy), stoneRadius, paint);
-      _text(g.name, Offset(centerX, sy - stoneRadius - 16), const Color(0x8CEFE6D8), align: TextAlign.center);
+      final gx = g.x * w;
+      canvas.drawCircle(Offset(gx, sy), stoneRadius, paint);
+      _text(g.name, Offset(gx, sy - stoneRadius - 16), const Color(0x8CEFE6D8).withValues(alpha: 0.55 * _belowHud(sy)),
+          align: TextAlign.center);
     }
   }
 

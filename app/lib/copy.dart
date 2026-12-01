@@ -1,3 +1,5 @@
+import 'models/tutorial_model.dart';
+
 /// Every user-facing sentence, in one place.
 abstract final class Copy {
   // title
@@ -14,6 +16,12 @@ abstract final class Copy {
   static const hallOfFame = 'Hall of Fame';
   static const privacy = 'Privacy';
   static const soundOn = 'Sound: on';
+
+  static String hint(Hint hint) => switch (hint) {
+        Hint.hold => 'Hold anywhere to push the stone up',
+        Hint.steer => 'Keep holding and slide left or right to steer',
+        Hint.gate => 'A wall ahead: steer into the lit opening',
+      };
   static const soundOff = 'Sound: off';
   static const terms = 'Terms';
   static const howTo = 'Hold to push the stone up. Let go and it rolls back down.\n'

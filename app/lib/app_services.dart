@@ -17,6 +17,7 @@ import 'models/player_model.dart';
 import 'models/presence_model.dart';
 import 'models/scene_overlay_model.dart';
 import 'models/screen_model.dart';
+import 'models/tutorial_model.dart';
 import 'payments/carve_service.dart';
 import 'pi/pi_sdk.dart';
 import 'shop/shop_service.dart';
@@ -45,9 +46,11 @@ class AppServices {
   })  : api = api ?? ApiClient(),
         sfx = sfx ?? Sfx() {
     game = GameController();
+    tutorial = TutorialModel(game);
     feed = LiveFeed();
     auth = AuthService(this.api, authStrategies ?? [const PiAuthStrategy(), GuestAuthStrategy(askGuestName)]);
-    reporter = RunReporter(this.api, currentHeight: () => game.height, currentSeed: () => game.seed);
+    reporter = RunReporter(this.api,
+        currentHeight: () => game.height, currentX: () => game.lanes.first.climber.x, currentSeed: () => game.seed);
     overlay = SceneOverlayModel(
       player: player,
       leaderboard: leaderboard,
@@ -101,6 +104,7 @@ class AppServices {
   final looks = LookModel();
   final sprites = Sprites();
   late final SceneOverlayModel overlay;
+  late final TutorialModel tutorial;
 
   ServerSettings? _settings;
 
@@ -109,6 +113,7 @@ class AppServices {
     feed.connect();
     sprites.load().ignore();
     sfx.loadSettings().ignore();
+    tutorial.load().ignore();
     final ServerSettings settings;
     try {
       settings = ServerSettings.fromJson(await api.get('/api/config'));
@@ -144,6 +149,7 @@ class AppServices {
 
   void dispose() {
     feed.close();
+    tutorial.dispose(); // before the game it listens to
     reporter.dispose();
     ads.dispose();
     auth.detachAll();

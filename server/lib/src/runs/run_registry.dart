@@ -25,6 +25,7 @@ class _Run {
   final int week, seed; // the mountain being climbed
   DateTime lastSeen;
   int height = 0;
+  double x = 0.5;
 }
 
 /// Climbs in progress. A [Subject]: announces [PresenceChanged] whenever the
@@ -54,11 +55,13 @@ class RunRegistry with Subject<ServerEvent> {
     return id;
   }
 
-  void progress(String runId, Identity who, num height) {
+  /// The climber of [runId] is now at [height], [x] across the path.
+  void progress(String runId, Identity who, num height, [Object? x]) {
     final run = _owned(runId, who);
     if (height.isFinite && height >= 0) {
       run.height = min(height.floor(), maxReachableScore(DateTime.now().difference(run.startedAt)));
     }
+    if (x is num && x.isFinite) run.x = (x.clamp(0, 1) * 100).round() / 100;
     run.lastSeen = DateTime.now();
   }
 
@@ -79,7 +82,7 @@ class RunRegistry with Subject<ServerEvent> {
     _runs.removeWhere((_, r) => now.difference(r.startedAt) > expireAfter);
     final live = [
       for (final MapEntry(key: id, value: r) in _runs.entries)
-        if (now.difference(r.lastSeen) < staleAfter) LiveClimber(id.substring(0, 8), r.owner.username, r.height),
+        if (now.difference(r.lastSeen) < staleAfter) LiveClimber(id.substring(0, 8), r.owner.username, r.height, r.x),
     ]..sort((a, b) => b.height.compareTo(a.height));
     return Presence(live.take(30).toList(), live.length);
   }

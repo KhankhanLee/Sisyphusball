@@ -34,6 +34,18 @@ void main() {
     runs.dispose();
   });
 
+  test('presence shows where each climber is across the path', () {
+    final runs = RunRegistry(tick: const Duration(hours: 1));
+    final id = runs.start(alice);
+    runs.progress(id, alice, 2, 0.234);
+    expect(runs.presence().climbers.single.x, 0.23);
+    runs.progress(id, alice, 2, 7);
+    expect(runs.presence().climbers.single.toJson()['x'], 1);
+    runs.progress(id, alice, 2, 'left');
+    expect(runs.presence().climbers.single.x, 1, reason: 'junk is ignored');
+    runs.dispose();
+  });
+
   test('maxReachableScore follows the stone\'s top speed', () {
     expect(maxReachableScore(Duration.zero), 3);
     expect(maxReachableScore(const Duration(seconds: 10)), (10 * maxPointsPerSecond * 1.15 + 3).floor());

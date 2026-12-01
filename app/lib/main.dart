@@ -20,6 +20,7 @@ import 'ui/screens/solo_result_screen.dart';
 import 'ui/screens/title_screen.dart';
 import 'ui/screens/versus_result_screen.dart';
 import 'ui/theme.dart';
+import 'ui/widgets/hint_banner.dart';
 
 final diagnostics = Diagnostics();
 
@@ -188,7 +189,10 @@ class _GameShellState extends State<GameShell> {
             muted: s.sfx.muted,
             onToggleSound: s.sfx.toggleMuted,
           ),
-        Screen.solo => SoloHud(game: s.game, player: s.player, presence: s.presence),
+        Screen.solo => Stack(fit: StackFit.expand, children: [
+            SoloHud(game: s.game, player: s.player, presence: s.presence),
+            HintBanner(tutorial: s.tutorial),
+          ]),
         Screen.versus => VersusHud(game: s.game),
         Screen.soloResult => SoloResultScreen(
             score: s.screens.lastScores.first,

@@ -17,10 +17,13 @@ import 'models.dart';
 ///    [RunRecorded].
 class RunReporter with Subject<AppEvent> implements Observer<AppEvent> {
   RunReporter(this._api,
-      {required this.currentHeight, this.currentSeed, this.interval = const Duration(seconds: 1)});
+      {required this.currentHeight, this.currentX, this.currentSeed, this.interval = const Duration(seconds: 1)});
 
   final ApiClient _api;
   final double Function() currentHeight;
+
+  /// Where the stone is across the path, so others see it where it is.
+  final double Function()? currentX;
 
   /// The mountain being climbed, so the run counts for the right week.
   final int Function()? currentSeed;
@@ -47,7 +50,9 @@ class RunReporter with Subject<AppEvent> implements Observer<AppEvent> {
     _registration = registration;
     _heartbeat = Timer.periodic(interval, (_) async {
       final id = await registration;
-      if (id != null) _api.post('/api/runs/$id/progress', {'height': currentHeight()}).ignore();
+      if (id == null) return;
+      final progress = {'height': currentHeight(), if (currentX != null) 'x': currentX!()};
+      _api.post('/api/runs/$id/progress', progress).ignore();
     });
   }
 

@@ -127,17 +127,21 @@ class BoardEntry {
 }
 
 class LiveClimber {
-  const LiveClimber({required this.id, required this.name, required this.height});
+  const LiveClimber({required this.id, required this.name, required this.height, this.x = 0.5});
 
   LiveClimber.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
         name = j['name'] as String,
-        height = j['height'] as int;
+        height = j['height'] as int,
+        x = (j['x'] as num?)?.toDouble() ?? 0.5;
 
   /// Short prefix of the run id; lets a client recognise its own run.
   final String id;
   final String name;
   final int height;
+
+  /// Across the path: 0 left wall, 1 right wall.
+  final double x;
 }
 
 /// What became of one finished solo climb.

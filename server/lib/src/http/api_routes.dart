@@ -33,7 +33,7 @@ import 'middleware.dart';
 ///   POST /api/me/look              (bearer) {character, skin} → {look, owned}
 ///   GET  /api/leaderboard
 ///   POST /api/runs                 (bearer) {seed} → {runId, seed, week}
-///   POST /api/runs/{id}/progress   (bearer) {height}
+///   POST /api/runs/{id}/progress   (bearer) {height, x}
 ///   POST /api/runs/{id}/finish     (bearer) {score}
 ///   GET  /api/carvings             words carved into the mountain
 ///   POST /api/payments/approve     (bearer) {paymentId}        carvings, skins
@@ -166,8 +166,9 @@ class ApiRoutes {
 
   Future<Response> _progress(Request req, String id) async {
     final who = auth.requireSession(req.headers['authorization']);
-    final height = (await readJson(req))['height'];
-    if (height is num) runs.progress(id, who, height);
+    final body = await readJson(req);
+    final height = body['height'];
+    if (height is num) runs.progress(id, who, height, body['x']);
     return jsonResponse({'ok': true});
   }
 
