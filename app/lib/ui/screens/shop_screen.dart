@@ -183,6 +183,7 @@ class _SkinRow extends StatelessWidget {
               Text(skin.blurb, style: TextStyles.small),
             ]),
           ),
+          const SizedBox(width: 10),
           action,
         ]),
       ),
