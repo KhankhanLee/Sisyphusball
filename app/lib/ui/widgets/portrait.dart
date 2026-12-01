@@ -13,7 +13,8 @@ const _animated = {'her-herald', 'her-lilac'};
 bool hasPortrait(String skinId) => _portraits.contains(skinId);
 
 /// The asset shown for [skinId]'s portrait.
-String portraitAsset(String skinId) => 'assets/portraits/$skinId.${_animated.contains(skinId) ? 'webp' : 'jpg'}';
+String portraitAsset(String skinId) =>
+    'assets/portraits/$skinId.${_animated.contains(skinId) ? 'webp' : 'jpg'}';
 
 /// The large full-body picture (2:3) of a character in a skin, shown in the shop.
 class Portrait extends StatelessWidget {

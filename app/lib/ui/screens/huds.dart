@@ -32,11 +32,7 @@ class SoloHud extends StatelessWidget {
                   Text.rich(TextSpan(
                     text: '$score',
                     style: const TextStyle(
-                        fontSize: 56,
-                        fontWeight: FontWeight.w800,
-                        color: Palette.ink,
-                        height: 1,
-                        shadows: TextStyles.shadow),
+                        fontSize: 56, fontWeight: FontWeight.w800, color: Palette.ink, height: 1, shadows: TextStyles.shadow),
                     children: const [TextSpan(text: 'm', style: TextStyle(fontSize: 20, color: Palette.muted))],
                   )),
                   const SizedBox(height: 6),
