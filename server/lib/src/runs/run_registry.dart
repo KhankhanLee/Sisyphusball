@@ -14,19 +14,25 @@ import 'presence.dart';
 int maxReachableScore(Duration elapsed) =>
     (elapsed.inMilliseconds / 1000 * maxPointsPerSecond * 1.15 + 3).floor();
 
+/// A run that was closed with a plausible score.
+typedef FinishedRun = ({int score, int week, int seed});
+
 class _Run {
-  _Run(this.owner, this.startedAt) : lastSeen = startedAt;
+  _Run(this.owner, this.startedAt, this.week, this.seed) : lastSeen = startedAt;
 
   final Identity owner;
   final DateTime startedAt;
+  final int week, seed; // the mountain being climbed
   DateTime lastSeen;
   int height = 0;
+  double x = 0.5;
 }
 
 /// Climbs in progress. A [Subject]: announces [PresenceChanged] whenever the
 /// set of live climbers (or their heights) changes, checked every [tick].
 class RunRegistry with Subject<ServerEvent> {
   RunRegistry({
+    this.verifyReplays = false,
     this.tick = const Duration(seconds: 1),
     this.staleAfter = const Duration(seconds: 5),
     this.expireAfter = const Duration(hours: 1),
@@ -36,37 +42,63 @@ class RunRegistry with Subject<ServerEvent> {
   }
 
   final Duration tick, staleAfter, expireAfter;
+
+  /// Whether [finish] replays the climb's inputs and checks the score.
+  final bool verifyReplays;
   final Random _random;
   final _runs = <String, _Run>{};
   late final Timer _timer;
   String _lastPublished = '';
 
-  /// Starts a run for [who]; any earlier unfinished run of theirs is dropped.
-  String start(Identity who) {
+  /// Starts a run for [who] on the mountain [seed] of [week]; any earlier
+  /// unfinished run of theirs is dropped.
+  String start(Identity who, {int week = 0, int seed = defaultSeed}) {
     _runs.removeWhere((_, r) => r.owner.uid == who.uid);
     final id = base64Url.encode(List.generate(16, (_) => _random.nextInt(256))).replaceAll('=', '');
-    _runs[id] = _Run(who, DateTime.now());
+    _runs[id] = _Run(who, DateTime.now(), week, seed);
     return id;
   }
 
-  void progress(String runId, Identity who, num height) {
+  /// The climber of [runId] is now at [height], [x] across the path.
+  void progress(String runId, Identity who, num height, [Object? x]) {
     final run = _owned(runId, who);
     if (height.isFinite && height >= 0) {
       run.height = min(height.floor(), maxReachableScore(DateTime.now().difference(run.startedAt)));
     }
+    if (x is num && x.isFinite) run.x = (x.clamp(0, 1) * 100).round() / 100;
     run.lastSeen = DateTime.now();
   }
 
-  /// Closes the run and returns [score] once it is proven plausible.
-  /// A run can be finished only once, and only by its owner.
-  int finish(String runId, Identity who, Object? score) {
+  /// Closes the run and returns [score] (with the run's mountain) once it is
+  /// proven: no faster than the stone can roll and, with [verifyReplays],
+  /// exactly what replaying the climb's [frames] and [inputs] on its
+  /// mountain earns. A run can be finished only once, and only by its owner.
+  FinishedRun finish(String runId, Identity who, Object? score, {Object? frames, Object? inputs}) {
     final run = _owned(runId, who);
     _runs.remove(runId);
     if (score is! int || score < 0) throw HttpError(400, 'invalid score');
-    if (score > maxReachableScore(DateTime.now().difference(run.startedAt))) {
+    final elapsed = DateTime.now().difference(run.startedAt);
+    if (score > maxReachableScore(elapsed)) {
       throw HttpError(422, 'score is faster than the stone can roll');
     }
-    return score;
+    if (verifyReplays) _verify(run, score, frames, inputs, elapsed);
+    return (score: score, week: run.week, seed: run.seed);
+  }
+
+  void _verify(_Run run, int score, Object? frames, Object? inputs, Duration elapsed) {
+    if (frames == null || inputs == null) throw HttpError(400, 'this version of the game is too old; reload it');
+    if (frames is int && frames * frameTime > elapsed.inMilliseconds / 1000 * 1.1 + 5) {
+      throw HttpError(422, 'the climb took longer than the run');
+    }
+    final Climber replayed;
+    try {
+      replayed = replay(Mountain(run.seed), frames: frames, inputs: inputs);
+    } on ReplayError catch (e) {
+      throw HttpError(400, 'invalid climb record: ${e.message}');
+    }
+    if (replayed.state != ClimbState.over || replayed.score != score) {
+      throw HttpError(422, 'the climb does not add up to that score');
+    }
   }
 
   Presence presence() {
@@ -74,7 +106,7 @@ class RunRegistry with Subject<ServerEvent> {
     _runs.removeWhere((_, r) => now.difference(r.startedAt) > expireAfter);
     final live = [
       for (final MapEntry(key: id, value: r) in _runs.entries)
-        if (now.difference(r.lastSeen) < staleAfter) LiveClimber(id.substring(0, 8), r.owner.username, r.height),
+        if (now.difference(r.lastSeen) < staleAfter) LiveClimber(id.substring(0, 8), r.owner.username, r.height, r.x),
     ]..sort((a, b) => b.height.compareTo(a.height));
     return Presence(live.take(30).toList(), live.length);
   }

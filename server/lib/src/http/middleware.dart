@@ -12,13 +12,14 @@ Response jsonResponse(Object body, [int status = 200]) => Response(
       headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'},
     );
 
-Future<Map<String, dynamic>> readJson(Request req) async {
+/// The request body as a JSON object, refusing bodies over [maxBytes].
+Future<Map<String, dynamic>> readJson(Request req, {int maxBytes = _maxBody}) async {
   final len = req.contentLength;
-  if (len != null && len > _maxBody) throw HttpError(413, 'body too large');
+  if (len != null && len > maxBytes) throw HttpError(413, 'body too large');
   final bytes = <int>[];
   await for (final chunk in req.read()) {
     bytes.addAll(chunk);
-    if (bytes.length > _maxBody) throw HttpError(413, 'body too large');
+    if (bytes.length > maxBytes) throw HttpError(413, 'body too large');
   }
   if (bytes.isEmpty) return {};
   try {

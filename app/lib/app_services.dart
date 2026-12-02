@@ -1,4 +1,5 @@
 import 'ads/ad_breaks.dart';
+import 'audio/sfx.dart';
 import 'auth/auth_service.dart';
 import 'auth/auth_strategy.dart';
 import 'copy.dart';
@@ -16,6 +17,7 @@ import 'models/player_model.dart';
 import 'models/presence_model.dart';
 import 'models/scene_overlay_model.dart';
 import 'models/screen_model.dart';
+import 'models/tutorial_model.dart';
 import 'payments/carve_service.dart';
 import 'pi/pi_sdk.dart';
 import 'shop/shop_service.dart';
@@ -25,12 +27,12 @@ import 'shop/shop_service.dart';
 ///
 ///   subject           →  observers
 ///   ──────────────       ───────────────────────────────────────────
-///   GameController    →  RunReporter, ScreenModel, AdBreaks
-///   RunReporter       →  ScreenModel, PlayerModel, LeaderboardModel, PresenceModel
+///   GameController    →  RunReporter, ScreenModel, AdBreaks, Sfx
+///   RunReporter       →  ScreenModel, PlayerModel, LeaderboardModel, PresenceModel, Sfx
 ///   AuthService       →  PlayerModel, Diagnostics (when given)
 ///   LiveFeed          →  LeaderboardModel, PresenceModel, CarvingsModel
 ///
-/// Four subjects, seven observers, and most observers listen to more than
+/// Four subjects, eight observers, and most observers listen to more than
 /// one subject: n:m.
 class AppServices {
   AppServices({
@@ -40,11 +42,15 @@ class AppServices {
     Diagnostics? diagnostics,
     ShowAd? showAd,
     PayWithPi? pay,
-  }) : api = api ?? ApiClient() {
+    Sfx? sfx,
+  })  : api = api ?? ApiClient(),
+        sfx = sfx ?? Sfx() {
     game = GameController();
+    tutorial = TutorialModel(game);
     feed = LiveFeed();
     auth = AuthService(this.api, authStrategies ?? [const PiAuthStrategy(), GuestAuthStrategy(askGuestName)]);
-    reporter = RunReporter(this.api, currentHeight: () => game.height);
+    reporter = RunReporter(this.api,
+        currentHeight: () => game.height, currentX: () => game.lanes.first.climber.x, currentSeed: () => game.seed);
     overlay = SceneOverlayModel(
       player: player,
       leaderboard: leaderboard,
@@ -60,12 +66,14 @@ class AppServices {
     game
       ..attach(reporter)
       ..attach(screens)
-      ..attach(ads);
+      ..attach(ads)
+      ..attach(this.sfx);
     reporter
       ..attach(screens)
       ..attach(player)
       ..attach(leaderboard)
-      ..attach(presence);
+      ..attach(presence)
+      ..attach(this.sfx);
     auth.attach(player);
     if (diagnostics != null) auth.attach(diagnostics);
     feed
@@ -83,6 +91,7 @@ class AppServices {
   late final RunReporter reporter;
 
   late final AdBreaks ads;
+  final Sfx sfx;
   late final CarveService carve;
   late final ShopService shop;
 
@@ -95,11 +104,16 @@ class AppServices {
   final looks = LookModel();
   final sprites = Sprites();
   late final SceneOverlayModel overlay;
+  late final TutorialModel tutorial;
+
+  ServerSettings? _settings;
 
   /// Connects to the live feed, loads the server settings and signs in.
   Future<void> start() async {
     feed.connect();
     sprites.load().ignore();
+    sfx.loadSettings().ignore();
+    tutorial.load().ignore();
     final ServerSettings settings;
     try {
       settings = ServerSettings.fromJson(await api.get('/api/config'));
@@ -107,6 +121,7 @@ class AppServices {
       auth.fail('${Copy.signInFailed} $e');
       return;
     }
+    _settings = settings;
     game.seed = settings.seed;
     carvings.setPrice(settings.carvePrice);
     player.enableNicknames(settings.nicknames);
@@ -118,15 +133,30 @@ class AppServices {
     }
   }
 
+  /// Moves to the new mountain if this week's has been replaced while the
+  /// app stayed open. Call before starting a run.
+  Future<void> ensureCurrentMountain({DateTime? now}) async {
+    final settings = _settings;
+    if (settings == null || !settings.isStale(now ?? DateTime.now())) return;
+    try {
+      final fresh = ServerSettings.fromJson(await api.get('/api/config'));
+      _settings = fresh;
+      game.seed = fresh.seed;
+    } catch (_) {
+      // offline: keep climbing last week's mountain
+    }
+  }
+
   void dispose() {
     feed.close();
+    tutorial.dispose(); // before the game it listens to
     reporter.dispose();
     ads.dispose();
     auth.detachAll();
     game
       ..detachAll()
       ..dispose();
-    for (final model in [screens, player, leaderboard, presence, carvings, looks, sprites]) {
+    for (final model in [screens, player, leaderboard, presence, carvings, looks, sprites, sfx]) {
       model.dispose();
     }
   }

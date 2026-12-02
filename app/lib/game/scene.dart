@@ -6,10 +6,11 @@ enum GameMode { idle, solo, versus }
 
 /// Another player climbing right now, drawn as a translucent stone.
 class Ghost {
-  const Ghost(this.name, this.height);
+  const Ghost(this.name, this.height, [this.x = 0.5]);
 
   final String name;
   final double height;
+  final double x; // across the path, 0..1
 }
 
 /// A dashed line across the path: a goal that moves nothing.

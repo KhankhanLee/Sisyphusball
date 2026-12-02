@@ -20,6 +20,7 @@ import 'ui/screens/solo_result_screen.dart';
 import 'ui/screens/title_screen.dart';
 import 'ui/screens/versus_result_screen.dart';
 import 'ui/theme.dart';
+import 'ui/widgets/hint_banner.dart';
 
 final diagnostics = Diagnostics();
 
@@ -107,7 +108,10 @@ class _GameShellState extends State<GameShell> {
         },
       );
 
-  void _play(GameMode mode) => s.game.start(mode);
+  Future<void> _play(GameMode mode) async {
+    await s.ensureCurrentMountain();
+    s.game.start(mode);
+  }
 
   void _openPage(String path) => launchUrl(serverBase.resolve(path)).ignore();
 
@@ -165,7 +169,7 @@ class _GameShellState extends State<GameShell> {
         GameView(game: s.game, overlay: s.overlay),
         ListenableBuilder(
           listenable:
-              Listenable.merge([s.screens, s.player, s.leaderboard, s.presence, s.carvings, s.looks, s.sprites]),
+              Listenable.merge([s.screens, s.player, s.leaderboard, s.presence, s.carvings, s.looks, s.sprites, s.sfx]),
           builder: (context, _) => _screen(),
         ),
       ]),
@@ -182,8 +186,13 @@ class _GameShellState extends State<GameShell> {
             onOpenPage: _openPage,
             onChangeNickname: _editNickname,
             onShop: s.screens.openShop,
+            muted: s.sfx.muted,
+            onToggleSound: s.sfx.toggleMuted,
           ),
-        Screen.solo => SoloHud(game: s.game, player: s.player, presence: s.presence),
+        Screen.solo => Stack(fit: StackFit.expand, children: [
+            SoloHud(game: s.game, player: s.player, presence: s.presence),
+            HintBanner(tutorial: s.tutorial),
+          ]),
         Screen.versus => VersusHud(game: s.game),
         Screen.soloResult => SoloResultScreen(
             score: s.screens.lastScores.first,

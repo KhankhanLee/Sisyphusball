@@ -43,7 +43,7 @@ class SceneOverlayModel implements SceneOverlay {
       [for (final c in carvings.carvings) Engraving(c.height.toDouble(), c.text, c.username)];
 
   @override
-  List<Ghost> get ghosts => [for (final c in presence.others) Ghost(c.name, c.height.toDouble())];
+  List<Ghost> get ghosts => [for (final c in presence.others) Ghost(c.name, c.height.toDouble(), c.x)];
 
   @override
   List<Marker> get markers {

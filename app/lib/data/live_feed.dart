@@ -47,6 +47,9 @@ class LiveFeed with Subject<AppEvent> {
         notify(BoardUpdated(
           [for (final e in msg['top'] as List) BoardEntry.fromJson(e as Map<String, dynamic>)],
           WorldStats.fromJson(msg['stats'] as Map<String, dynamic>),
+          msg['week'] is Map<String, dynamic>
+              ? WeekBoard.fromJson(msg['week'] as Map<String, dynamic>)
+              : const WeekBoard(),
         ));
       case 'live':
         notify(PresenceUpdated(

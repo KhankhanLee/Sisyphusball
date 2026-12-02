@@ -10,24 +10,38 @@ import '../widgets/game_button.dart';
 import '../widgets/live_dot.dart';
 import '../widgets/panel.dart';
 
-/// The live ranking, the world totals and who is climbing right now.
-class HallOfFameScreen extends StatelessWidget {
+/// The live ranking (this week's mountain, or all time), the world totals
+/// and who is climbing right now.
+class HallOfFameScreen extends StatefulWidget {
   const HallOfFameScreen({
     super.key,
     required this.leaderboard,
     required this.presence,
     required this.me,
     required this.onBack,
+    this.now,
   });
 
   final LeaderboardModel leaderboard;
   final PresenceModel presence;
   final String me;
   final VoidCallback onBack;
+  final DateTime Function()? now; // for tests
+
+  @override
+  State<HallOfFameScreen> createState() => _HallOfFameScreenState();
+}
+
+class _HallOfFameScreenState extends State<HallOfFameScreen> {
+  bool _weekly = true;
 
   @override
   Widget build(BuildContext context) {
+    final leaderboard = widget.leaderboard, presence = widget.presence, me = widget.me;
     final stats = leaderboard.stats;
+    final week = leaderboard.week;
+    final entries = _weekly ? week.top : leaderboard.top;
+    final endsAt = week.endsAt;
     return Panel(maxWidth: 460, children: [
       const Text(Copy.hallOfFame, style: TextStyles.heading),
       const SizedBox(height: 4),
@@ -39,13 +53,27 @@ class HallOfFameScreen extends StatelessWidget {
         const _StatTile('0', Copy.statSummit),
       ]),
       const SizedBox(height: 10),
+      Row(children: [
+        _Tab(Copy.thisWeek, selected: _weekly, onTap: () => setState(() => _weekly = true)),
+        _Tab(Copy.allTime, selected: !_weekly, onTap: () => setState(() => _weekly = false)),
+      ]),
+      if (_weekly && endsAt != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(Copy.newMountainIn(endsAt.difference(widget.now?.call() ?? DateTime.now())),
+              style: const TextStyle(fontSize: 12, color: Palette.accent)),
+        ),
+      const SizedBox(height: 6),
       ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.38),
-        child: leaderboard.top.isEmpty
-            ? const Padding(padding: EdgeInsets.all(16), child: Text(Copy.emptyBoard, style: TextStyles.muted))
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.34),
+        child: entries.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(_weekly ? Copy.emptyWeek : Copy.emptyBoard,
+                    textAlign: TextAlign.center, style: TextStyles.muted))
             : ListView(
                 shrinkWrap: true,
-                children: [for (final e in leaderboard.top) _RankRow(e, isMe: e.username == me)],
+                children: [for (final e in entries) _RankRow(e, isMe: e.username == me)],
               ),
       ),
       const SizedBox(height: 16),
@@ -60,9 +88,37 @@ class HallOfFameScreen extends StatelessWidget {
             ? const Text(Copy.nobodyPushing, style: TextStyle(fontSize: 12, color: Palette.muted))
             : Wrap(spacing: 6, runSpacing: 6, children: [for (final c in presence.climbers) _ClimberChip(c)]),
       ),
-      GameButton(Copy.back, onPressed: onBack),
+      GameButton(Copy.back, onPressed: widget.onBack),
     ]);
   }
+}
+
+class _Tab extends StatelessWidget {
+  const _Tab(this.label, {required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: selected ? Palette.accent : Palette.hairline, width: selected ? 2 : 1),
+              ),
+            ),
+            child: Text(label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 14, fontWeight: FontWeight.w700, color: selected ? Palette.ink : Palette.muted)),
+          ),
+        ),
+      );
 }
 
 class _StatTile extends StatelessWidget {

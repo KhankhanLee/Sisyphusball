@@ -55,6 +55,9 @@ class _LanePainter {
 
   static const _anchor = 0.68;
 
+  /// Bottom of the score shown over the top of a solo climb.
+  static const _hudBottom = 130.0;
+
   final Canvas canvas;
   final Rect rect;
   final Lane lane;
@@ -66,7 +69,6 @@ class _LanePainter {
   double get h => rect.height;
   double get pathLeft => w * 0.04;
   double get pathRight => w * 0.96;
-  double get centerX => w / 2;
 
   /// Where the stone (and Sisyphus under it) is across the path.
   double get ballX => climber.x * w;
@@ -84,10 +86,11 @@ class _LanePainter {
     ui.Image? sprite,
     required Color figure,
   }) {
+    final quake = lane.shake * lane.shake * max(4.0, w * 0.025);
     canvas
       ..save()
       ..clipRect(rect)
-      ..translate(rect.left, 0);
+      ..translate(rect.left + sin(climber.t * 83) * quake, cos(climber.t * 71) * quake);
     _sky();
     _path();
     _ground();
@@ -98,6 +101,7 @@ class _LanePainter {
     _ghosts(ghosts);
     _figure(figure, look, sprite);
     _stone();
+    _dust();
     _popups();
     canvas.restore();
   }
@@ -165,38 +169,90 @@ class _LanePainter {
     }
   }
 
+  /// 0 under the score at the top of the screen, 1 below it: words and
+  /// names fade out there instead of running into it.
+  double _belowHud(double sy) => ((sy - _hudBottom) / 48).clamp(0.0, 1.0);
+
   /// Carved words, cut into the left wall of the path at their height. When
-  /// several share a height, only the newest few are shown.
+  /// several share a height, only the newest few are shown. Words at a
+  /// 10 m line start after its label.
   void _engravings(List<Engraving> engravings) {
     final perHeight = <int, int>{};
-    final ink = const Color(0xB3C9B79C);
-    final groove = Paint()..color = const Color(0x40C9B79C);
     for (final e in engravings.reversed) {
       if (e.height < lo || e.height > hi) continue;
       final slot = perHeight.update(e.height.round(), (n) => n + 1, ifAbsent: () => 0);
       if (slot > 2) continue;
       final sy = toScreen(e.height) - slot * (fontSize + 6);
-      canvas.drawRect(Rect.fromLTWH(pathLeft, sy, 3, fontSize + 2), groove);
-      _text('“${e.text}” — ${e.author}', Offset(pathLeft + 8, sy + fontSize / 2 + 1), ink, italic: true);
+      final fade = _belowHud(sy);
+      if (fade == 0) continue;
+      final nearLabel = slot == 0 && (e.height - (e.height / 10).round() * 10).abs() < 0.8;
+      final left = pathLeft + (nearLabel ? fontSize * 2.6 : 0);
+      canvas.drawRect(Rect.fromLTWH(left, sy, 3, fontSize + 2),
+          Paint()..color = const Color(0x40C9B79C).withValues(alpha: 0.25 * fade));
+      _text('“${e.text}” — ${e.author}', Offset(left + 8, sy + fontSize / 2 + 1),
+          const Color(0xFFC9B79C).withValues(alpha: 0.7 * fade),
+          italic: true);
     }
   }
 
   void _rocks() {
-    final body = Paint()..color = const Color(0xFF6D6273);
-    final shine = Paint()..color = const Color(0x14FFFFFF);
-    for (final rock in climber.mountain.inRange(lo, hi)) {
-      final cx = rock.xAt(climber.t) * w;
-      final rw = rock.width * w, rh = rockThickness * scale;
-      final sy = toScreen(rock.y);
+    for (final obstacle in climber.mountain.inRange(lo, hi)) {
+      switch (obstacle) {
+        case Rock():
+          _rock(obstacle);
+        case Gate():
+          _gate(obstacle);
+      }
+    }
+  }
+
+  void _rock(Rock rock) {
+    final cx = rock.xAt(climber.t) * w;
+    final rw = rock.width * w, rh = rockThickness * scale;
+    final sy = toScreen(rock.y);
+    canvas
+      ..drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromCenter(center: Offset(cx, sy), width: rw, height: rh), Radius.circular(rh / 2)),
+          Paint()..color = const Color(0xFF6D6273))
+      ..drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromLTWH(cx - rw / 2 + 3, sy - rh / 2 + 2, rw - 6, rh * 0.35), Radius.circular(rh / 4)),
+          Paint()..color = const Color(0x14FFFFFF));
+  }
+
+  /// A wall across the path with one opening; the opening glows so the way
+  /// through is easy to read (amber when still, blue when it slides).
+  void _gate(Gate gate) {
+    final sy = toScreen(gate.y);
+    final rh = rockThickness * scale;
+    final gx = gate.gapAt(climber.t) * w, half = gate.gap / 2 * w;
+    final light = gate.speed > 0 ? const Color(0xFF7FC4E8) : const Color(0xFFE8A95B);
+    final top = sy - rh / 2, bottom = sy + rh / 2;
+    canvas.drawRect(
+      Rect.fromLTRB(gx - half, top - rh, gx + half, bottom + rh),
+      Paint()
+        ..shader = RadialGradient(colors: [light.withValues(alpha: 0.22), light.withValues(alpha: 0)])
+            .createShader(Rect.fromCenter(center: Offset(gx, sy), width: half * 2, height: rh * 3)),
+    );
+    final wall = Paint()..color = const Color(0xFF4A4152);
+    final joint = Paint()..color = const Color(0x66000000);
+    final rim = Paint()..color = const Color(0x2EFFFFFF);
+    final brick = max(8.0, scale * 0.7);
+    for (final (l, r) in [(0.0, gx - half), (gx + half, w)]) {
+      if (r - l < 1) continue;
       canvas
-        ..drawRRect(
-            RRect.fromRectAndRadius(
-                Rect.fromCenter(center: Offset(cx, sy), width: rw, height: rh), Radius.circular(rh / 2)),
-            body)
-        ..drawRRect(
-            RRect.fromRectAndRadius(
-                Rect.fromLTWH(cx - rw / 2 + 3, sy - rh / 2 + 2, rw - 6, rh * 0.35), Radius.circular(rh / 4)),
-            shine);
+        ..drawRect(Rect.fromLTRB(l, top, r, bottom), wall)
+        ..drawRect(Rect.fromLTRB(l, top, r, top + 2), rim)
+        ..drawRect(Rect.fromLTRB(l, sy - 0.5, r, sy + 0.5), joint);
+      for (var x = l + brick; x < r - 2; x += brick) {
+        final offset = ((x - l) / brick).round().isEven ? 0.0 : rh / 2;
+        canvas.drawRect(Rect.fromLTWH(x, top + offset, 1, rh / 2), joint);
+      }
+    }
+    final edge = Paint()..color = light.withValues(alpha: 0.85);
+    for (final x in [gx - half, gx + half]) {
+      if (x > 1 && x < w - 1) canvas.drawRect(Rect.fromLTWH(x - 1.5, top, 3, rh), edge);
     }
   }
 
@@ -206,8 +262,10 @@ class _LanePainter {
     for (final g in ghosts) {
       if (g.height < lo || g.height > hi) continue;
       final sy = toScreen(g.height);
-      canvas.drawCircle(Offset(centerX, sy), stoneRadius, paint);
-      _text(g.name, Offset(centerX, sy - stoneRadius - 16), const Color(0x8CEFE6D8), align: TextAlign.center);
+      final gx = g.x * w;
+      canvas.drawCircle(Offset(gx, sy), stoneRadius, paint);
+      _text(g.name, Offset(gx, sy - stoneRadius - 16), const Color(0x8CEFE6D8).withValues(alpha: 0.55 * _belowHud(sy)),
+          align: TextAlign.center);
     }
   }
 
@@ -219,7 +277,19 @@ class _LanePainter {
       s: scale * 0.5,
       look: look,
       tint: color,
-      sprite: sprite);
+      sprite: sprite,
+      lean: lane.lean);
+
+  void _dust() {
+    for (final d in lane.dust) {
+      final fade = 1 - d.age / Dust.life;
+      canvas.drawCircle(
+        Offset(d.x * w, toScreen(d.y)),
+        d.size * scale * (1 + d.age),
+        Paint()..color = const Color(0xFFC9B79C).withValues(alpha: 0.55 * fade),
+      );
+    }
+  }
 
   void _stone() {
     final center = Offset(ballX, toScreen(climber.y));

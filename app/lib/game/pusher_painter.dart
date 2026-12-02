@@ -10,13 +10,34 @@ import 'package:sisyphus_core/sisyphus_core.dart';
 /// hands are) and [s] the figure's size unit in pixels. With a [look] the
 /// figure is drawn in that character and skin; without one, as a plain
 /// figure in [tint] (the 2P lanes). With a [sprite] (that look's picture),
-/// the picture stands under the stone, holding it up.
+/// the picture stands under the stone, holding it up. [lean] tilts the
+/// figure about its feet (radians, clockwise).
 void paintPusher(Canvas canvas,
-    {required double x, required double top, required double s, Look? look, Color? tint, ui.Image? sprite}) {
-  if (look != null && sprite != null) {
-    _paintSprite(canvas, x: x, top: top, s: s, look: look, sprite: sprite);
-    return;
+    {required double x,
+    required double top,
+    required double s,
+    Look? look,
+    Color? tint,
+    ui.Image? sprite,
+    double lean = 0}) {
+  final drawSprite = look != null && sprite != null;
+  if (lean != 0) {
+    final feet = Offset(x, top + s * (drawSprite ? 3.9 : 2.7));
+    canvas
+      ..save()
+      ..translate(feet.dx, feet.dy)
+      ..rotate(lean)
+      ..translate(-feet.dx, -feet.dy);
   }
+  if (drawSprite) {
+    _paintSprite(canvas, x: x, top: top, s: s, look: look, sprite: sprite);
+  } else {
+    _paintFigure(canvas, x: x, top: top, s: s, look: look, tint: tint);
+  }
+  if (lean != 0) canvas.restore();
+}
+
+void _paintFigure(Canvas canvas, {required double x, required double top, required double s, Look? look, Color? tint}) {
   final headY = top + s * 0.55;
   final head = Offset(x - s * 0.15, headY);
   final shoulder = Offset(x - s * 0.05, headY + s * 0.5);

@@ -21,6 +21,7 @@ import 'src/nicknames/nickname_service.dart';
 import 'src/nicknames/nickname_store.dart';
 import 'src/payments/payment_desk.dart';
 import 'src/payments/pi_payments.dart';
+import 'src/runs/mountain_calendar.dart';
 import 'src/runs/run_registry.dart';
 import 'src/scores/score_repository.dart';
 import 'src/scores/score_service.dart';
@@ -39,8 +40,9 @@ export 'src/payments/pi_payments.dart';
 export 'src/config.dart';
 export 'src/http/http_error.dart' show HttpError;
 export 'src/events.dart';
+export 'src/runs/mountain_calendar.dart';
 export 'src/runs/presence.dart';
-export 'src/runs/run_registry.dart' show RunRegistry, maxReachableScore;
+export 'src/runs/run_registry.dart' show FinishedRun, RunRegistry, maxReachableScore;
 export 'src/scores/score_models.dart';
 export 'src/scores/score_repository.dart';
 export 'src/scores/score_service.dart';
@@ -61,10 +63,12 @@ class SisyphusServer {
     PiPayments? payments,
     NicknameStore? nicknameStore,
     LookStore? lookStore,
+    MountainCalendar? calendar,
     IOSink? log,
   })  : _log = log,
-        scores = ScoreService(repository, boardSize: config.leaderboardSize),
-        runs = RunRegistry() {
+        calendar = calendar ?? MountainCalendar(baseSeed: config.seed, weekly: config.weeklyMountain),
+        runs = RunRegistry(verifyReplays: config.replayCheck) {
+    scores = ScoreService(repository, boardSize: config.leaderboardSize, calendar: this.calendar);
     nicknames = NicknameService(
       nicknameStore ?? NicknameStore(),
       enabled: config.nicknames,
@@ -92,8 +96,9 @@ class SisyphusServer {
   }
 
   final ServerConfig config;
+  final MountainCalendar calendar;
   final IOSink? _log;
-  final ScoreService scores;
+  late final ScoreService scores;
   final RunRegistry runs;
   late final AuthService auth;
   late final NicknameService nicknames;
@@ -107,6 +112,7 @@ class SisyphusServer {
         auth: auth,
         scores: scores,
         runs: runs,
+        calendar: calendar,
         carvings: carvings,
         looks: looks,
         payDesk: payDesk,

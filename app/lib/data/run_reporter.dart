@@ -16,10 +16,17 @@ import 'models.dart';
 ///  * a [Subject] for the rest of the app — announces [RunRegistered] and
 ///    [RunRecorded].
 class RunReporter with Subject<AppEvent> implements Observer<AppEvent> {
-  RunReporter(this._api, {required this.currentHeight, this.interval = const Duration(seconds: 1)});
+  RunReporter(this._api,
+      {required this.currentHeight, this.currentX, this.currentSeed, this.interval = const Duration(seconds: 1)});
 
   final ApiClient _api;
   final double Function() currentHeight;
+
+  /// Where the stone is across the path, so others see it where it is.
+  final double Function()? currentX;
+
+  /// The mountain being climbed, so the run counts for the right week.
+  final int Function()? currentSeed;
   final Duration interval;
 
   Future<String?>? _registration;
@@ -30,8 +37,8 @@ class RunReporter with Subject<AppEvent> implements Observer<AppEvent> {
     switch (event) {
       case RunStarted(mode: GameMode.solo):
         _begin();
-      case RunEnded(mode: GameMode.solo, :final scores):
-        _finish(scores.first);
+      case RunEnded(mode: GameMode.solo, :final scores, :final logs):
+        _finish(scores.first, logs.firstOrNull);
       default:
         break;
     }
@@ -43,13 +50,16 @@ class RunReporter with Subject<AppEvent> implements Observer<AppEvent> {
     _registration = registration;
     _heartbeat = Timer.periodic(interval, (_) async {
       final id = await registration;
-      if (id != null) _api.post('/api/runs/$id/progress', {'height': currentHeight()}).ignore();
+      if (id == null) return;
+      final progress = {'height': currentHeight(), if (currentX != null) 'x': currentX!()};
+      _api.post('/api/runs/$id/progress', progress).ignore();
     });
   }
 
   Future<String?> _register() async {
     try {
-      final id = (await _api.post('/api/runs'))['runId'] as String;
+      final seed = currentSeed?.call();
+      final id = (await _api.post('/api/runs', {if (seed != null) 'seed': seed}))['runId'] as String;
       notify(RunRegistered(id));
       return id;
     } catch (_) {
@@ -57,17 +67,17 @@ class RunReporter with Subject<AppEvent> implements Observer<AppEvent> {
     }
   }
 
-  Future<void> _finish(int score) async {
+  Future<void> _finish(int score, InputLog? log) async {
     _heartbeat?.cancel();
     // A stone can crash before the server has even answered; wait for it.
     final id = await _registration;
     _registration = null;
-    notify(RunRecorded(id == null ? RunResult(score: score, error: Copy.notRecorded) : await _submit(id, score)));
+    notify(RunRecorded(id == null ? RunResult(score: score, error: Copy.notRecorded) : await _submit(id, score, log)));
   }
 
-  Future<RunResult> _submit(String id, int score) async {
+  Future<RunResult> _submit(String id, int score, InputLog? log) async {
     try {
-      final res = await _api.post('/api/runs/$id/finish', {'score': score});
+      final res = await _api.post('/api/runs/$id/finish', {'score': score, ...?log?.toJson()});
       return RunResult(
         score: score,
         isBest: res['isBest'] as bool? ?? false,

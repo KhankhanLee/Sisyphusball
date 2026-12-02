@@ -6,6 +6,8 @@ class ServerConfig {
     this.sandbox = true,
     this.allowGuests = true,
     this.seed = defaultSeed,
+    this.weeklyMountain = true,
+    this.replayCheck = true,
     this.validationKey = '',
     this.contactEmail = '',
     this.flutterEngine = '',
@@ -37,6 +39,8 @@ class ServerConfig {
       sandbox: flag('PI_SANDBOX', !production),
       allowGuests: flag('ALLOW_GUEST', !production),
       seed: int.tryParse(env['MOUNTAIN_SEED'] ?? '') ?? defaultSeed,
+      weeklyMountain: flag('WEEKLY_MOUNTAIN', true),
+      replayCheck: flag('REPLAY_CHECK', true),
       validationKey: env['PI_VALIDATION_KEY'] ?? '',
       contactEmail: env['CONTACT_EMAIL'] ?? '',
       flutterEngine: env['FLUTTER_ENGINE'] ?? '',
@@ -57,7 +61,15 @@ class ServerConfig {
   final int port;
   final bool sandbox;
   final bool allowGuests;
+  /// The mountain; with [weeklyMountain], the base each week's is made from.
   final int seed;
+
+  /// A new mountain (and a fresh weekly ranking) every Monday 00:00 UTC.
+  final bool weeklyMountain;
+
+  /// Every finished climb must come with its inputs, and the server replays
+  /// them on the same mountain: the score has to be the one they earn.
+  final bool replayCheck;
 
   /// Served at /validation-key.txt for the Pi Developer Portal domain check.
   final String validationKey;

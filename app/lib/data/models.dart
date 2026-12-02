@@ -8,7 +8,9 @@ class ServerSettings {
       required this.seed,
       this.carvePrice,
       this.nicknames = false,
-      this.shop = false});
+      this.shop = false,
+      this.week = 0,
+      this.weekEndsAt});
 
   ServerSettings.fromJson(Map<String, dynamic> j)
       : sandbox = j['sandbox'] as bool? ?? true,
@@ -16,11 +18,21 @@ class ServerSettings {
         seed = j['seed'] as int,
         carvePrice = (j['carvePrice'] as num?)?.toDouble(),
         nicknames = j['nicknames'] as bool? ?? false,
-        shop = j['shop'] as bool? ?? false;
+        shop = j['shop'] as bool? ?? false,
+        week = j['week'] as int? ?? 0,
+        weekEndsAt = _time(j['weekEndsAt']);
 
   final bool sandbox;
   final bool allowGuests;
+
+  /// This week's mountain.
   final int seed;
+  final int week;
+
+  /// When a new mountain replaces it; null if it never changes.
+  final DateTime? weekEndsAt;
+
+  bool isStale(DateTime now) => weekEndsAt != null && !now.isBefore(weekEndsAt!);
 
   /// What carving words into the mountain costs, in π; null when the server
   /// does not take payments.
@@ -50,18 +62,38 @@ class Player {
 }
 
 class Standing {
-  const Standing({this.best = 0, this.rank, this.runs = 0, this.totalMeters = 0});
+  const Standing({this.best = 0, this.rank, this.runs = 0, this.totalMeters = 0, this.weekBest = 0, this.weekRank});
 
   Standing.fromJson(Map<String, dynamic> j)
       : best = j['best'] as int? ?? 0,
         rank = j['rank'] as int?,
         runs = j['runs'] as int? ?? 0,
-        totalMeters = j['totalMeters'] as int? ?? 0;
+        totalMeters = j['totalMeters'] as int? ?? 0,
+        weekBest = j['weekBest'] as int? ?? 0,
+        weekRank = j['weekRank'] as int?;
 
   final int best;
   final int? rank;
   final int runs;
   final int totalMeters;
+
+  /// On this week's mountain.
+  final int weekBest;
+  final int? weekRank;
+}
+
+DateTime? _time(Object? ms) => ms is int ? DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true) : null;
+
+/// This week's ranking: everyone's best on this week's mountain.
+class WeekBoard {
+  const WeekBoard({this.top = const [], this.endsAt});
+
+  WeekBoard.fromJson(Map<String, dynamic> j)
+      : top = [for (final e in j['top'] as List? ?? const []) BoardEntry.fromJson(e as Map<String, dynamic>)],
+        endsAt = _time(j['endsAt']);
+
+  final List<BoardEntry> top;
+  final DateTime? endsAt;
 }
 
 class WorldStats {
@@ -95,17 +127,21 @@ class BoardEntry {
 }
 
 class LiveClimber {
-  const LiveClimber({required this.id, required this.name, required this.height});
+  const LiveClimber({required this.id, required this.name, required this.height, this.x = 0.5});
 
   LiveClimber.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
         name = j['name'] as String,
-        height = j['height'] as int;
+        height = j['height'] as int,
+        x = (j['x'] as num?)?.toDouble() ?? 0.5;
 
   /// Short prefix of the run id; lets a client recognise its own run.
   final String id;
   final String name;
   final int height;
+
+  /// Across the path: 0 left wall, 1 right wall.
+  final double x;
 }
 
 /// What became of one finished solo climb.

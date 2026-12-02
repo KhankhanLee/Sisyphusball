@@ -29,8 +29,9 @@ void main() {
     game.steerBy(0, -0.3);
     game.tick(0.05);
     final c = game.lanes.first.climber;
-    expect(c.targetX, closeTo(0.2, 1e-9));
-    expect(0.5 - c.x, closeTo(Phys.maxSide / laneWidth * 0.05, 1e-9));
+    expect(c.targetX, closeTo(0.2, 1 / Climber.steerSteps)); // whole steering steps
+    expect(c.t, greaterThan(0));
+    expect(0.5 - c.x, closeTo(Phys.maxSide / laneWidth * c.t, 1e-9)); // whole frames only
   });
 
   Future<GameController> pump(WidgetTester tester) async {

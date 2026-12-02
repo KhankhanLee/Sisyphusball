@@ -27,10 +27,22 @@ void main() {
 
     final id = runs.start(alice);
     runs.progress(id, alice, 1);
-    scores.record(alice, runs.finish(id, alice, 0));
+    scores.record(alice, runs.finish(id, alice, 0).score);
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
     expect(seen, containsAll([LeaderboardChanged, PresenceChanged]));
+    runs.dispose();
+  });
+
+  test('presence shows where each climber is across the path', () {
+    final runs = RunRegistry(tick: const Duration(hours: 1));
+    final id = runs.start(alice);
+    runs.progress(id, alice, 2, 0.234);
+    expect(runs.presence().climbers.single.x, 0.23);
+    runs.progress(id, alice, 2, 7);
+    expect(runs.presence().climbers.single.toJson()['x'], 1);
+    runs.progress(id, alice, 2, 'left');
+    expect(runs.presence().climbers.single.x, 1, reason: 'junk is ignored');
     runs.dispose();
   });
 

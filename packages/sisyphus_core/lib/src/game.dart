@@ -52,8 +52,32 @@ class Rng {
   }
 }
 
+/// Anything on the path that sends the stone back down when touched.
+abstract interface class Obstacle {
+  /// Height (m).
+  double get y;
+
+  /// Whether the stone at height [ballY] and across-path position [ballX]
+  /// (0..1, 0.5 is the middle) touches this obstacle at time [t].
+  bool hits(double t, double ballY, [double ballX = 0.5]);
+}
+
+/// Position (0..1) of the centre of something [width] wide that bounces wall
+/// to wall at [speed] path widths per second.
+double _bounce(double width, double speed, double phase, int dir, double t) {
+  final travel = (1 - width).clamp(0.01, 1.0);
+  var u = (phase + dir * speed * t / travel) % 2;
+  if (u < 0) u += 2;
+  final tri = u < 1 ? u : 2 - u;
+  return width / 2 + tri * travel;
+}
+
+/// How far across the path (as a fraction) the stone reaches from its
+/// centre for collisions: a little forgiving.
+const double _reach = (ballRadius / laneWidth) * 0.85;
+
 /// A rock that sweeps across the path at a fixed height.
-class Rock {
+class Rock implements Obstacle {
   const Rock({
     required this.y,
     required this.width,
@@ -62,6 +86,7 @@ class Rock {
     required this.dir,
   });
 
+  @override
   final double y; // height (m)
   final double width; // fraction of the path width
   final double speed; // path widths per second
@@ -69,30 +94,49 @@ class Rock {
   final int dir; // 1 or -1
 
   /// Horizontal center (0..1) at time [t]; it bounces wall to wall.
-  double xAt(double t) {
-    final travel = (1 - width).clamp(0.01, 1.0);
-    var u = (phase + dir * speed * t / travel) % 2;
-    if (u < 0) u += 2;
-    final tri = u < 1 ? u : 2 - u;
-    return width / 2 + tri * travel;
-  }
+  double xAt(double t) => _bounce(width, speed, phase, dir, t);
 
-  /// Whether the stone at height [ballY] and across-path position [ballX]
-  /// (0..1, 0.5 is the middle) touches this rock at time [t].
+  @override
   bool hits(double t, double ballY, [double ballX = 0.5]) {
     if ((ballY - y).abs() >= ballRadius + rockThickness / 2) return false;
-    final halfW = width / 2 + (ballRadius / laneWidth) * 0.85;
-    return (xAt(t) - ballX).abs() < halfW;
+    return (xAt(t) - ballX).abs() < width / 2 + _reach;
   }
 }
 
+/// A wall across the whole path with one opening the stone must be steered
+/// through. With a [speed] the opening slides from side to side.
+class Gate implements Obstacle {
+  const Gate({required this.y, required this.gap, required this.phase, this.speed = 0, this.dir = 1});
+
+  @override
+  final double y; // height (m)
+  final double gap; // width of the opening, fraction of the path
+  final double phase; // 0..2 where the opening starts
+  final double speed; // path widths per second; 0 for a still gate
+  final int dir; // 1 or -1
+
+  /// Centre (0..1) of the opening at time [t].
+  double gapAt(double t) => _bounce(gap, speed, phase, dir, t);
+
+  @override
+  bool hits(double t, double ballY, [double ballX = 0.5]) {
+    if ((ballY - y).abs() >= ballRadius + rockThickness / 2) return false;
+    return (gapAt(t) - ballX).abs() > gap / 2 - _reach;
+  }
+}
+
+/// Gates appear above this height; sliding ones above [slidingGateHeight].
+const double gateHeight = warmUpHeight;
+const double slidingGateHeight = 120;
+
 /// The same seed yields the same mountain for every player, so the ranking
-/// compares the same climb. Rocks are generated lazily as the stone rises.
+/// compares the same climb. Obstacles are generated lazily as the stone
+/// rises: sweeping rocks everywhere, gates once the warm-up is over.
 class Mountain {
   Mountain([int seed = defaultSeed]) : _rng = Rng(seed);
 
   final Rng _rng;
-  final List<Rock> rocks = [];
+  final List<Obstacle> obstacles = [];
   double _top = safeBase;
 
   void ensure(double height) {
@@ -105,7 +149,23 @@ class Mountain {
     final y = _top;
     final difficulty = (y / 120).clamp(0.0, 1.8);
     final ease = (y / warmUpHeight).clamp(0.0, 1.0); // 0 at the foot, 1 once warmed up
-    rocks.add(Rock(
+    // The warm-up draws nothing extra from the rng, so its rocks never change.
+    if (y >= gateHeight) {
+      final roll = _rng.next();
+      final sliding = y >= slidingGateHeight && roll < 0.12;
+      if (sliding || roll < 0.2) {
+        obstacles.add(Gate(
+          y: y,
+          gap: 0.34 - 0.04 * (difficulty / 1.8) + _rng.next() * 0.06,
+          phase: _rng.next() * 2,
+          speed: sliding ? 0.08 + _rng.next() * 0.06 * (1 + difficulty) : 0,
+          dir: _rng.next() < 0.5 ? 1 : -1,
+        ));
+        _top += 6 + _rng.next() * 2; // room to steer before and after
+        return;
+      }
+    }
+    obstacles.add(Rock(
       y: y,
       width: 0.16 + 0.06 * ease + _rng.next() * (0.12 + 0.06 * ease),
       speed: (0.18 + 0.04 * ease + _rng.next() * (0.12 + 0.08 * ease)) * (1 + difficulty),
@@ -115,9 +175,10 @@ class Mountain {
     _top += (5.5 - y / 80).clamp(2.2, 5.5) + (1 - ease) * 1.5 + _rng.next() * 2.5;
   }
 
-  /// Rocks whose height lies in [lo, hi].
-  Iterable<Rock> inRange(double lo, double hi) sync* {
+  /// Obstacles whose height lies in [lo, hi].
+  Iterable<Obstacle> inRange(double lo, double hi) sync* {
     ensure(hi + 1);
+    final rocks = obstacles;
     var a = 0, b = rocks.length;
     while (a < b) {
       final mid = (a + b) >> 1;
@@ -170,8 +231,16 @@ class Climber {
     state = ClimbState.climbing;
   }
 
+  /// Steering is in steps of 1/[steerSteps] of the path, so a recorded
+  /// climb replays exactly.
+  static const int steerSteps = 1024;
+  static final int _minStep = (minX * steerSteps).ceil(), _maxStep = (maxX * steerSteps).floor();
+
   /// Steers towards [x] across the path (kept off the walls).
-  void steerTo(double x) => targetX = x.clamp(minX, maxX);
+  void steerTo(double x) => targetX = steerStep(x) / steerSteps;
+
+  /// [x] as a whole number of steering steps, kept off the walls.
+  static int steerStep(double x) => x.isNaN ? steerSteps ~/ 2 : (x * steerSteps).round().clamp(_minStep, _maxStep);
 
   StepEvents step(double dt, {required bool pushing}) {
     final ev = StepEvents();

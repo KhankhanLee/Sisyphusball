@@ -1,3 +1,5 @@
+import 'package:sisyphus_core/sisyphus_core.dart';
+
 import 'data/models.dart';
 import 'game/scene.dart' show GameMode;
 
@@ -46,12 +48,23 @@ final class StoneCrashed extends AppEvent {
   final int score;
 }
 
+/// A stone climbed past a new meter (one point).
+final class MeterGained extends AppEvent {
+  const MeterGained(this.lane, this.score);
+
+  final int lane;
+  final int score;
+}
+
 /// Every stone of the run is back at the bottom.
 final class RunEnded extends AppEvent {
-  const RunEnded(this.mode, this.scores);
+  const RunEnded(this.mode, this.scores, [this.logs = const []]);
 
   final GameMode mode;
   final List<int> scores; // one per lane
+
+  /// What each player did, frame by frame (for the server to replay).
+  final List<InputLog> logs;
 }
 
 // ---- from RunReporter ----
@@ -72,10 +85,11 @@ final class RunRecorded extends AppEvent {
 // ---- from LiveFeed ----
 
 final class BoardUpdated extends AppEvent {
-  const BoardUpdated(this.top, this.stats);
+  const BoardUpdated(this.top, this.stats, [this.week = const WeekBoard()]);
 
-  final List<BoardEntry> top;
+  final List<BoardEntry> top; // all time
   final WorldStats stats;
+  final WeekBoard week;
 }
 
 final class PresenceUpdated extends AppEvent {
