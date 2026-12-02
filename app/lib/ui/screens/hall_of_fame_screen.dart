@@ -43,14 +43,14 @@ class _HallOfFameScreenState extends State<HallOfFameScreen> {
     final entries = _weekly ? week.top : leaderboard.top;
     final endsAt = week.endsAt;
     return Panel(maxWidth: 460, children: [
-      const Text(Copy.hallOfFame, style: TextStyles.heading),
+      Text(Copy.hallOfFame, style: TextStyles.heading),
       const SizedBox(height: 4),
-      const Text(Copy.boardSubtitle, textAlign: TextAlign.center, style: TextStyles.small),
+      Text(Copy.boardSubtitle, textAlign: TextAlign.center, style: TextStyles.small),
       const SizedBox(height: 14),
       Row(children: [
         _StatTile(Copy.count(stats.players), Copy.statPlayers),
         _StatTile(Copy.meters(stats.totalMeters), Copy.statMeters),
-        const _StatTile('0', Copy.statSummit),
+        _StatTile('0', Copy.statSummit),
       ]),
       const SizedBox(height: 10),
       Row(children: [
@@ -77,7 +77,7 @@ class _HallOfFameScreenState extends State<HallOfFameScreen> {
               ),
       ),
       const SizedBox(height: 16),
-      const Row(children: [
+      Row(children: [
         LiveDot(),
         Text(Copy.pushingNow, style: TextStyle(fontSize: 14, color: Palette.muted, fontWeight: FontWeight.w600)),
       ]),
@@ -85,7 +85,7 @@ class _HallOfFameScreenState extends State<HallOfFameScreen> {
       Align(
         alignment: Alignment.centerLeft,
         child: presence.climbers.isEmpty
-            ? const Text(Copy.nobodyPushing, style: TextStyle(fontSize: 12, color: Palette.muted))
+            ? Text(Copy.nobodyPushing, style: TextStyle(fontSize: 12, color: Palette.muted))
             : Wrap(spacing: 6, runSpacing: 6, children: [for (final c in presence.climbers) _ClimberChip(c)]),
       ),
       GameButton(Copy.back, onPressed: widget.onBack),
@@ -165,7 +165,7 @@ class _RankRow extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(Copy.playerName(entry.username, isGuest: entry.guest),
                   overflow: TextOverflow.ellipsis, style: TextStyles.body),
-              Text('${entry.title ?? tierFor(entry.best).name} · ${Copy.timesPushed(entry.runs)}',
+              Text('${_title(entry)} · ${Copy.timesPushed(entry.runs)}',
                   style: const TextStyle(fontSize: 11, color: Palette.muted)),
             ]),
           ),
@@ -190,3 +190,10 @@ class _ClimberChip extends StatelessWidget {
         child: Text('${climber.name} · ${climber.height}m', style: const TextStyle(fontSize: 12, color: Palette.ink)),
       );
 }
+
+/// The title beside a name: the chosen feat's, in the player's language, or
+/// else the height's tier.
+String _title(BoardEntry e) => switch (e.titleId) {
+      final id? when featById(id) != null => Copy.featTitle(featById(id)!),
+      _ => e.title ?? Copy.tierName(tierFor(e.best)),
+    };

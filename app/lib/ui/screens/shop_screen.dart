@@ -49,14 +49,14 @@ class _ShopScreenState extends State<ShopScreen> {
   Widget build(BuildContext context) {
     final looks = widget.looks;
     return Panel(maxWidth: 440, children: [
-      const Text(Copy.shopTitle, style: TextStyles.heading),
+      Text(Copy.shopTitle, style: TextStyles.heading),
       const SizedBox(height: 4),
-      const Text(Copy.shopSubtitle, textAlign: TextAlign.center, style: TextStyles.small),
+      Text(Copy.shopSubtitle, textAlign: TextAlign.center, style: TextStyles.small),
       const SizedBox(height: 14),
       if (hasPortrait(_previewSkin)) ...[
         Portrait(_previewSkin),
         const SizedBox(height: 6),
-        Text(skinById(_previewSkin)!.name, style: const TextStyle(color: Palette.muted, fontSize: 12)),
+        Text(Copy.skinName(skinById(_previewSkin)!), style: const TextStyle(color: Palette.muted, fontSize: 12)),
         const SizedBox(height: 10),
       ],
       Row(children: [
@@ -87,7 +87,7 @@ class _ShopScreenState extends State<ShopScreen> {
         ),
       if (!looks.shopOpen) ...[
         const SizedBox(height: 8),
-        const Text(Copy.shopClosed, textAlign: TextAlign.center, style: TextStyles.small),
+        Text(Copy.shopClosed, textAlign: TextAlign.center, style: TextStyles.small),
       ],
       GameButton(Copy.back, onPressed: widget.onBack),
     ]);
@@ -120,7 +120,7 @@ class _CharacterCard extends StatelessWidget {
             child: Column(children: [
               PusherPreview(look, sprite: sprites?.of(look.skinId)),
               const SizedBox(height: 6),
-              Text(character.name, style: const TextStyle(fontWeight: FontWeight.w800, color: Palette.ink)),
+              Text(Copy.characterName(character), style: const TextStyle(fontWeight: FontWeight.w800, color: Palette.ink)),
               Text(Copy.free, style: TextStyles.small),
             ]),
           ),
@@ -152,9 +152,9 @@ class _SkinRow extends StatelessWidget {
     final buying = looks.buying == skin.id;
     final Widget action;
     if (wearing) {
-      action = const Text(Copy.wearing, style: TextStyle(color: Palette.accent, fontWeight: FontWeight.w700));
+      action = Text(Copy.wearing, style: TextStyle(color: Palette.accent, fontWeight: FontWeight.w700));
     } else if (owned) {
-      action = OutlinedButton(onPressed: signedIn ? onWear : null, child: const Text(Copy.wear));
+      action = OutlinedButton(onPressed: signedIn ? onWear : null, child: Text(Copy.wear));
     } else if (skin.unlockedBy != null) {
       action = const Icon(Icons.lock_outline, size: 18, color: Palette.muted);
     } else if (buying) {
@@ -181,11 +181,11 @@ class _SkinRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(skin.name, style: const TextStyle(fontWeight: FontWeight.w800, color: Palette.ink)),
-              Text(skin.blurb, style: TextStyles.small),
+              Text(Copy.skinName(skin), style: const TextStyle(fontWeight: FontWeight.w800, color: Palette.ink)),
+              Text(Copy.skinBlurb(skin), style: TextStyles.small),
               if (skin.unlockedBy != null && !owned)
                 if (featById(skin.unlockedBy!) case final feat?)
-                  Text(Copy.unlockBy(feat.goal), style: const TextStyle(fontSize: 12, color: Palette.accent)),
+                  Text(Copy.unlockBy(Copy.featGoal(feat)), style: const TextStyle(fontSize: 12, color: Palette.accent)),
             ]),
           ),
           const SizedBox(width: 10),

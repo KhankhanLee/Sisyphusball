@@ -29,9 +29,9 @@ class FeatsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final earned = feats.where((f) => standing.feats.contains(f.id)).length;
     return Panel(maxWidth: 460, children: [
-      const Text(Copy.featsHeading, style: TextStyles.heading),
+      Text(Copy.featsHeading, style: TextStyles.heading),
       const SizedBox(height: 4),
-      const Text(Copy.featsSubtitle, textAlign: TextAlign.center, style: TextStyles.small),
+      Text(Copy.featsSubtitle, textAlign: TextAlign.center, style: TextStyles.small),
       const SizedBox(height: 12),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         Text('$earned / ${feats.length}',
@@ -44,7 +44,7 @@ class FeatsScreen extends StatelessWidget {
         ],
       ]),
       if (!signedIn)
-        const Padding(
+        Padding(
             padding: EdgeInsets.only(top: 8), child: Text(Copy.signInForFeats, style: TextStyles.small)),
       const SizedBox(height: 6),
       for (final f in feats)
@@ -58,7 +58,7 @@ class FeatsScreen extends StatelessWidget {
         TextButton(
           onPressed: () => onChoose(null),
           style: TextButton.styleFrom(foregroundColor: Palette.muted),
-          child: const Text(Copy.noTitle),
+          child: Text(Copy.noTitle),
         ),
       GameButton(Copy.back, onPressed: onBack),
     ]);
@@ -76,9 +76,9 @@ class _FeatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final skin = skins.where((s) => s.unlockedBy == feat.id).firstOrNull;
     final Widget action = shown
-        ? const Text(Copy.shown, style: TextStyle(color: Palette.accent, fontWeight: FontWeight.w700))
+        ? Text(Copy.shown, style: TextStyle(color: Palette.accent, fontWeight: FontWeight.w700))
         : earned
-            ? OutlinedButton(onPressed: onShow, child: const Text(Copy.show))
+            ? OutlinedButton(onPressed: onShow, child: Text(Copy.show))
             : const Icon(Icons.lock_outline, size: 18, color: Palette.muted);
     return Container(
       margin: const EdgeInsets.only(top: 8),
@@ -94,11 +94,11 @@ class _FeatRow extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(feat.title,
+            Text(Copy.featTitle(feat),
                 style: TextStyle(fontWeight: FontWeight.w800, color: earned ? Palette.ink : Palette.muted)),
-            Text(feat.goal, style: TextStyles.small),
+            Text(Copy.featGoal(feat), style: TextStyles.small),
             if (skin != null)
-              Text(Copy.unlocks(skin.name), style: const TextStyle(fontSize: 12, color: Palette.accent)),
+              Text(Copy.unlocks(Copy.skinName(skin)), style: const TextStyle(fontSize: 12, color: Palette.accent)),
           ]),
         ),
         const SizedBox(width: 10),

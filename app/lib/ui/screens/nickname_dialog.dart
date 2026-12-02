@@ -43,9 +43,9 @@ Future<bool> showNicknameDialog(
           }
 
           return AlertDialog(
-            title: const Text(Copy.nicknameTitle),
+            title: Text(Copy.nicknameTitle),
             content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text(Copy.nicknameBody, style: TextStyle(fontSize: 13)),
+              Text(Copy.nicknameBody, style: TextStyle(fontSize: 13)),
               TextField(
                 controller: controller,
                 autofocus: true,
@@ -55,15 +55,15 @@ Future<bool> showNicknameDialog(
                 onChanged: (_) => setState(() => error = null),
                 onSubmitted: (_) => submit(),
               ),
-              const Text(Copy.nicknameRules, style: TextStyles.small),
+              Text(Copy.nicknameRules, style: TextStyles.small),
             ]),
             actions: [
               if (!required)
                 TextButton(
-                    onPressed: busy ? null : () => Navigator.pop(ctx, false), child: const Text(Copy.nicknameCancel)),
+                    onPressed: busy ? null : () => Navigator.pop(ctx, false), child: Text(Copy.nicknameCancel)),
               FilledButton(
                 onPressed: busy || controller.text.trim().isEmpty ? null : submit,
-                child: const Text(Copy.nicknameSave),
+                child: Text(Copy.nicknameSave),
               ),
             ],
           );

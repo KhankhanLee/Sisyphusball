@@ -14,8 +14,6 @@
 /// ```
 library;
 
-import 'package:sisyphus_core/sisyphus_core.dart' show tierFor;
-
 /// What opens a chapter.
 sealed class Unlock {
   const Unlock();
@@ -32,17 +30,12 @@ sealed class Unlock {
   }
 
   bool isOpen({required int runs, required int best, required Set<String> feats});
-
-  /// What it takes, for a locked chapter.
-  String get describe;
 }
 
 class StartUnlock extends Unlock {
   const StartUnlock();
   @override
   bool isOpen({required int runs, required int best, required Set<String> feats}) => true;
-  @override
-  String get describe => 'Open from the start';
 }
 
 class RunsUnlock extends Unlock {
@@ -50,8 +43,6 @@ class RunsUnlock extends Unlock {
   final int runs;
   @override
   bool isOpen({required int runs, required int best, required Set<String> feats}) => runs >= this.runs;
-  @override
-  String get describe => runs == 1 ? 'Finish a climb' : 'Finish $runs climbs';
 }
 
 class BestUnlock extends Unlock {
@@ -59,8 +50,6 @@ class BestUnlock extends Unlock {
   final int meters;
   @override
   bool isOpen({required int runs, required int best, required Set<String> feats}) => best >= meters;
-  @override
-  String get describe => 'Reach $meters m (${tierFor(meters).name})';
 }
 
 class FeatUnlock extends Unlock {
@@ -68,8 +57,6 @@ class FeatUnlock extends Unlock {
   final String featId;
   @override
   bool isOpen({required int runs, required int best, required Set<String> feats}) => feats.contains(featId);
-  @override
-  String get describe => 'Earn the feat "$featId"';
 }
 
 /// One step of a chapter.

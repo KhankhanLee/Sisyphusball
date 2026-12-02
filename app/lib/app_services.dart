@@ -11,6 +11,7 @@ import 'data/run_reporter.dart';
 import 'game/game_controller.dart';
 import 'game/sprites.dart';
 import 'models/carvings_model.dart';
+import 'models/language_model.dart';
 import 'models/leaderboard_model.dart';
 import 'models/look_model.dart';
 import 'models/player_model.dart';
@@ -104,7 +105,8 @@ class AppServices {
   final carvings = CarvingsModel();
   final looks = LookModel();
   final sprites = Sprites();
-  final story = StoryLibrary();
+  final language = LanguageModel();
+  late final story = StoryLibrary(language: () => language.lang.name);
   late final SceneOverlayModel overlay;
   late final TutorialModel tutorial;
 
@@ -112,11 +114,12 @@ class AppServices {
 
   /// Connects to the live feed, loads the server settings and signs in.
   Future<void> start() async {
+    language.addListener(() => story.load()); // chapters in the new language
+    await language.load();
     feed.connect();
     sprites.load().ignore();
     sfx.loadSettings().ignore();
     tutorial.load().ignore();
-    story.load().ignore();
     final ServerSettings settings;
     try {
       settings = ServerSettings.fromJson(await api.get('/api/config'));
@@ -159,7 +162,7 @@ class AppServices {
     game
       ..detachAll()
       ..dispose();
-    for (final model in [screens, player, leaderboard, presence, carvings, looks, sprites, sfx, story]) {
+    for (final model in [screens, player, leaderboard, presence, carvings, looks, sprites, sfx, story, language]) {
       model.dispose();
     }
   }

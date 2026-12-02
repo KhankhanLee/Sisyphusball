@@ -36,7 +36,7 @@ class SoloHud extends StatelessWidget {
                     children: const [TextSpan(text: 'm', style: TextStyle(fontSize: 20, color: Palette.muted))],
                   )),
                   const SizedBox(height: 6),
-                  Text(Copy.hudLine(tierFor(score).name, player.standing.best),
+                  Text(Copy.hudLine(Copy.tierName(tierFor(score)), player.standing.best),
                       style: const TextStyle(fontSize: 13, color: Palette.muted, shadows: TextStyles.shadow)),
                   const SizedBox(height: 4),
                   Row(mainAxisSize: MainAxisSize.min, children: [

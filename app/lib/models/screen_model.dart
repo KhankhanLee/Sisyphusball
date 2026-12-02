@@ -21,7 +21,7 @@ class ScreenModel extends ChangeNotifier implements Observer<AppEvent> {
   Screen _beforeHallOfFame = Screen.title;
 
   List<int> lastScores = const [0];
-  String refrain = refrains.first;
+  String refrain = '';
 
   /// The recorded result of the last solo climb; null while it is recorded.
   RunResult? lastResult;
@@ -45,7 +45,7 @@ class ScreenModel extends ChangeNotifier implements Observer<AppEvent> {
         screen = mode == GameMode.versus ? Screen.versus : Screen.solo;
       case RunEnded(:final mode, :final scores, :final gaveUp):
         lastScores = scores;
-        final lines = mode == GameMode.solo && gaveUp.firstOrNull == true ? Copy.gaveUpRefrains : refrains;
+        final lines = mode == GameMode.solo && gaveUp.firstOrNull == true ? Copy.gaveUpRefrains : Copy.refrains;
         refrain = lines[_random.nextInt(lines.length)];
         screen = mode == GameMode.versus ? Screen.versusResult : Screen.soloResult;
       case RunRecorded(:final result):

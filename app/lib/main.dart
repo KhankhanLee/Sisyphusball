@@ -187,7 +187,7 @@ class _GameShellState extends State<GameShell> {
         ListenableBuilder(
           listenable:
               Listenable.merge(
-                  [s.screens, s.player, s.leaderboard, s.presence, s.carvings, s.looks, s.sprites, s.sfx, s.story]),
+                  [s.screens, s.player, s.leaderboard, s.presence, s.carvings, s.looks, s.sprites, s.sfx, s.story, s.language]),
           builder: (context, _) => _screen(),
         ),
       ]),
@@ -209,6 +209,7 @@ class _GameShellState extends State<GameShell> {
             storyHint: Copy.storyHint(s.story.unread(s.player.standing).length),
             muted: s.sfx.muted,
             onToggleSound: s.sfx.toggleMuted,
+            onToggleLanguage: s.language.toggle,
           ),
         Screen.solo => Stack(fit: StackFit.expand, children: [
             SoloHud(game: s.game, player: s.player, presence: s.presence),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../copy.dart';
 import '../../story/story_library.dart';
 import '../../story/story_script.dart';
 import '../theme.dart';
@@ -164,7 +165,7 @@ class _StoryScreenState extends State<StoryScreen> {
                 TextButton(
                   onPressed: widget.onDone,
                   style: TextButton.styleFrom(foregroundColor: Palette.ink),
-                  child: const Text('Skip  »'),
+                  child: Text(Copy.skip),
                 ),
               ]),
             ),

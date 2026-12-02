@@ -16,13 +16,13 @@ class VersusResultScreen extends StatelessWidget {
     final [p1, p2] = scores;
     final verdict = p1 == p2 ? Copy.versusDraw : Copy.versusWinner(p1 > p2 ? 1 : 2);
     return Panel(children: [
-      const Text(Copy.versusRefrain, textAlign: TextAlign.center, style: TextStyles.refrain),
+      Text(Copy.versusRefrain, textAlign: TextAlign.center, style: TextStyles.refrain),
       const SizedBox(height: 12),
       Text(verdict, textAlign: TextAlign.center, style: TextStyles.heading),
       const SizedBox(height: 6),
       Text(Copy.versusScores(p1, p2), style: TextStyles.muted),
       const SizedBox(height: 6),
-      const Text(Copy.versusCoda, style: TextStyles.small),
+      Text(Copy.versusCoda, style: TextStyles.small),
       GameButton(Copy.pushTogetherAgain, primary: true, onPressed: onAgain),
       GameButton(Copy.home, onPressed: onHome),
     ]);

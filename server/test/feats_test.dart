@@ -61,6 +61,7 @@ void main() {
     scores.chooseTitle('a', 'first-climb');
     final top = scores.leaderboard().toJson()['top'] as List;
     expect(top.single['title'], featById('first-climb')!.title);
+    expect(top.single['titleId'], 'first-climb', reason: 'so clients can show it in their language');
     scores.chooseTitle('a', null);
     expect((scores.leaderboard().toJson()['top'] as List).single.containsKey('title'), isFalse);
   });

@@ -129,7 +129,13 @@ class WorldStats {
 
 class BoardEntry {
   const BoardEntry(
-      {required this.rank, required this.username, this.guest = false, required this.best, this.runs = 0, this.title});
+      {required this.rank,
+      required this.username,
+      this.guest = false,
+      required this.best,
+      this.runs = 0,
+      this.title,
+      this.titleId});
 
   BoardEntry.fromJson(Map<String, dynamic> j)
       : rank = j['rank'] as int,
@@ -137,7 +143,8 @@ class BoardEntry {
         guest = j['guest'] as bool? ?? false,
         best = j['best'] as int,
         runs = j['runs'] as int? ?? 0,
-        title = j['title'] as String?;
+        title = j['title'] as String?,
+        titleId = j['titleId'] as String?;
 
   final int rank;
   final String username;
@@ -145,8 +152,10 @@ class BoardEntry {
   final int best;
   final int runs;
 
-  /// The title shown beside the name, if one is chosen.
+  /// The title shown beside the name, if one is chosen (in English), and
+  /// the feat it comes from.
   final String? title;
+  final String? titleId;
 }
 
 class LiveClimber {

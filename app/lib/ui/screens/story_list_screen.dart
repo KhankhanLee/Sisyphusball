@@ -26,9 +26,9 @@ class StoryListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Panel(maxWidth: 460, children: [
-        const Text(Copy.story, style: TextStyles.heading),
+        Text(Copy.story, style: TextStyles.heading),
         const SizedBox(height: 4),
-        const Text(Copy.storySubtitle, textAlign: TextAlign.center, style: TextStyles.small),
+        Text(Copy.storySubtitle, textAlign: TextAlign.center, style: TextStyles.small),
         const SizedBox(height: 6),
         for (final (i, c) in library.chapters.indexed)
           _ChapterRow(
@@ -73,14 +73,22 @@ class _ChapterRow extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(open ? chapter.title : Copy.lockedChapter,
                     style: TextStyle(fontWeight: FontWeight.w800, color: open ? Palette.ink : Palette.muted)),
-                if (!open) Text(chapter.unlock.describe, style: TextStyles.small),
+                if (!open) Text(_rule(chapter.unlock), style: TextStyles.small),
               ]),
             ),
             if (open && !read)
-              const Text(Copy.newChapter, style: TextStyle(color: Palette.accent, fontWeight: FontWeight.w700))
+              Text(Copy.newChapter, style: TextStyle(color: Palette.accent, fontWeight: FontWeight.w700))
             else
               Icon(open ? Icons.menu_book : Icons.lock_outline, size: 18, color: Palette.muted),
           ]),
         ),
       );
 }
+
+/// What it takes to open a chapter, in the player's language.
+String _rule(Unlock u) => switch (u) {
+      RunsUnlock(:final runs) => Copy.unlockRule(runs: runs),
+      BestUnlock(:final meters) => Copy.unlockRule(best: meters),
+      FeatUnlock(:final featId) => Copy.unlockRule(feat: featId),
+      StartUnlock() => Copy.unlockRule(),
+    };

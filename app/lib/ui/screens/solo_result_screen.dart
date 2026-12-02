@@ -81,12 +81,12 @@ class SoloResultScreen extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.emoji_events, size: 16, color: Palette.accent),
               const SizedBox(width: 6),
-              Text(Copy.newTitle(feat.title),
+              Text(Copy.newTitle(Copy.featTitle(feat)),
                   style: const TextStyle(color: Palette.accent, fontWeight: FontWeight.w700)),
             ]),
           ),
       if (carved)
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 10),
           child: Text(Copy.carvedHere, style: TextStyle(color: Palette.accent, fontStyle: FontStyle.italic)),
         )
@@ -121,14 +121,14 @@ class _TierCard extends StatelessWidget {
         border: Border.all(color: Palette.hairline),
       ),
       child: Column(children: [
-        Text(tier.name,
+        Text(Copy.tierName(tier),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Palette.accent)),
         const SizedBox(height: 6),
-        Text(tier.motto, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Palette.ink)),
+        Text(Copy.tierMotto(tier), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Palette.ink)),
         const SizedBox(height: 8),
         Text(
-          next == null ? Copy.noMoreTiers : Copy.nextTier(next.name, next.min - best),
+          next == null ? Copy.noMoreTiers : Copy.nextTier(Copy.tierName(next), next.min - best),
           textAlign: TextAlign.center,
           style: TextStyles.small,
         ),

@@ -173,6 +173,7 @@ class Leaderboard {
               'best': p.best,
               'runs': p.runs,
               if (p.titleText != null) 'title': p.titleText,
+              if (p.title != null) 'titleId': p.title,
             },
         ],
         'week': {
@@ -187,6 +188,7 @@ class Leaderboard {
                 'best': p.weekBest,
                 'runs': p.runs,
                 if (p.titleText != null) 'title': p.titleText,
+              if (p.title != null) 'titleId': p.title,
               },
           ],
         },

@@ -24,6 +24,7 @@ class TitleScreen extends StatelessWidget {
     this.onChangeNickname,
     this.muted,
     this.onToggleSound,
+    this.onToggleLanguage,
   });
 
   final PlayerModel player;
@@ -45,6 +46,7 @@ class TitleScreen extends StatelessWidget {
   /// Sound setting, shown in the footer when [onToggleSound] is given.
   final bool? muted;
   final VoidCallback? onToggleSound;
+  final VoidCallback? onToggleLanguage;
 
   String get _whoAmI => switch (player.status) {
         SignInStatus.pending => Copy.checkingAccount,
@@ -55,8 +57,8 @@ class TitleScreen extends StatelessWidget {
 
   /// The chosen title, or else the tier.
   String get _titleOrTier => switch (player.standing.title) {
-        final id? => featById(id)?.title ?? player.tier.name,
-        null => player.tier.name,
+        final id? when featById(id) != null => Copy.featTitle(featById(id)!),
+        _ => Copy.tierName(player.tier),
       };
 
   @override
@@ -67,7 +69,7 @@ class TitleScreen extends StatelessWidget {
         TextSpan(text: 'ball', style: TextStyle(fontWeight: FontWeight.w300, color: Palette.stone)),
       ])),
       const SizedBox(height: 6),
-      const Text(Copy.tagline, style: TextStyles.muted),
+      Text(Copy.tagline, style: TextStyles.muted),
       const SizedBox(height: 16),
       Text(_whoAmI, textAlign: TextAlign.center, style: TextStyles.body),
       if (onChangeNickname != null && player.nicknames && player.isPi)
@@ -84,7 +86,7 @@ class TitleScreen extends StatelessWidget {
             onPressed: onFeats),
       if (onShop != null) GameButton(Copy.shop, hint: Copy.shopHint, onPressed: player.signedIn ? onShop : null),
       const SizedBox(height: 18),
-      const Text(Copy.howTo, textAlign: TextAlign.center, style: TextStyles.small),
+      Text(Copy.howTo, textAlign: TextAlign.center, style: TextStyles.small),
       if (stats.totalRuns > 0) ...[
         const SizedBox(height: 8),
         Text(
@@ -103,6 +105,7 @@ class TitleScreen extends StatelessWidget {
           _FooterLink(muted == true ? Copy.soundOff : Copy.soundOn, onToggleSound!),
         ],
       ]),
+      if (onToggleLanguage != null) _FooterLink(Copy.languageLink, onToggleLanguage!),
     ]);
   }
 }
