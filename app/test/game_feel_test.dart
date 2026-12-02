@@ -144,4 +144,37 @@ void main() {
     Sfx(tones: tones, haptics: false).onEvent(const StoneCrashed(0, 4, gaveUp: true));
     expect(tones.played, [440, 330]);
   });
+
+  test('the week\'s best is raced as a ghost on the same mountain, frame for frame', () {
+    // record a climb to race
+    final first = GameController(random: Random(4));
+    RunEnded? recorded;
+    first
+      ..attach(CallbackObserver((e) {
+        if (e is RunEnded) recorded = e;
+      }))
+      ..start(GameMode.solo)
+      ..setPushing(0, true);
+    for (var i = 0; i < 60 * 120 && recorded == null; i++) {
+      first.tick(1 / 60);
+    }
+    final log = recorded!.logs.single;
+    final game = GameController(random: Random(5))
+      ..ghostRun = GhostRun(
+          username: 'atlas', score: recorded!.scores.single, seed: first.seed, frames: log.frames, inputs: log.changes);
+    game.start(GameMode.solo);
+    final lane = game.lanes.single;
+    expect(lane.ghostName, 'atlas');
+    game.setPushing(0, true);
+    for (var i = 0; i < 30; i++) {
+      game.tick(1 / 60);
+    }
+    // both pushed the same way so far: the ghost is right beside the stone
+    expect(lane.ghost!.climber.y, closeTo(lane.climber.y, 1e-9));
+
+    // another mountain: no ghost
+    final other = GameController(seed: first.seed + 1)..ghostRun = game.ghostRun;
+    other.start(GameMode.solo);
+    expect(other.lanes.single.ghost, isNull);
+  });
 }

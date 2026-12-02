@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:sisyphus_core/sisyphus_core.dart';
 
+import '../data/models.dart' show GhostRun;
 import '../events.dart';
 import 'scene.dart';
 
@@ -47,6 +48,11 @@ class Lane {
 
   /// Everything the player did, for the server to replay.
   final log = InputLog();
+
+  /// The week's best climb, raced alongside (solo only), and who made it.
+  ReplayClimber? ghost;
+  String ghostName = '';
+  int ghostFrames = 0;
   final popups = <Popup>[];
 
   /// Screen shake after a crash: 1 right at the hit, fading to 0.
@@ -70,6 +76,9 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
   }
 
   int seed;
+
+  /// The week's best climb to race in solo runs on the same mountain.
+  GhostRun? ghostRun;
   final Random _random; // only for the looks of dust, never the climb
   GameMode mode = GameMode.idle;
   late Mountain mountain;
@@ -141,6 +150,11 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
         c.steerTo(c.x + lane.steering * 0.2);
         lane.aim = c.targetX;
       }
+      final ghost = lane.ghost;
+      if (ghost != null && lane.ghostFrames > 0) {
+        ghost.step();
+        lane.ghostFrames--;
+      }
       final pushing = playing && lane.pushing;
       if (playing) lane.log.add(pushing: pushing, targetX: c.targetX);
       final ev = c.step(frameTime, pushing: pushing);
@@ -164,6 +178,13 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
     _pending = 0;
     mountain = Mountain(seed);
     lanes = [for (var i = 0; i < (newMode == GameMode.versus ? 2 : 1); i++) Lane(mountain)];
+    final g = ghostRun;
+    if (newMode == GameMode.solo && g != null && g.seed == seed) {
+      lanes.first
+        ..ghost = ReplayClimber(Mountain(seed), g.inputs)
+        ..ghostName = g.username
+        ..ghostFrames = g.frames;
+    }
   }
 
   // The camera follows the stone, faster while it tumbles down.

@@ -206,3 +206,21 @@ class Carving {
   final int height;
   final String text;
 }
+
+/// The week's best verified climb, played back beside the player's own.
+class GhostRun {
+  const GhostRun({required this.username, required this.score, required this.seed, required this.frames, required this.inputs});
+
+  GhostRun.fromJson(Map<String, dynamic> j)
+      : username = j['username'] as String,
+        score = j['score'] as int,
+        seed = j['seed'] as int,
+        frames = j['frames'] as int,
+        inputs = (j['inputs'] as List).cast<int>();
+
+  final String username;
+  final int score;
+  final int seed;
+  final int frames;
+  final List<int> inputs;
+}

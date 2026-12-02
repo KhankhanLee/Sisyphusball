@@ -18,12 +18,16 @@ Future<void> main() async {
   final looks = LookStore(path: config.looksFile);
   await looks.load();
 
+  final ghosts = GhostStore(path: config.ghostsFile);
+  await ghosts.load();
+
   final app = SisyphusServer(
     config: config,
     repository: repository,
     carvingStore: carvings,
     nicknameStore: nicknames,
     lookStore: looks,
+    ghostStore: ghosts,
   );
   final server = await io.serve(app.handler, InternetAddress.anyIPv4, config.port);
   allowEmbeddingInPiBrowser(server);

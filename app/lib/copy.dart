@@ -295,6 +295,11 @@ abstract final class Copy {
 
   static String timesPushed(int n) => _t(n == 1 ? 'pushed once' : 'pushed $n times', '$n번 밀었음');
 
+  // the week's best, raced as a ghost
+  static String ghostLabel(String name) => '#1 $name';
+  static String ghostAhead(String name, int m) => _t('$name ▲ ${m}m ahead', '$name ▲ ${m}m 앞');
+  static String ghostBehind(String name, int m) => _t('$name ▼ ${m}m behind', '$name ▼ ${m}m 뒤');
+
   // markers drawn on the mountain
   static String myBestMarker(int best) => _t('My best ${best}m', '내 최고 ${best}m');
 

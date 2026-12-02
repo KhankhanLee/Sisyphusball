@@ -17,6 +17,7 @@ class ServerConfig {
     this.carvingsFile,
     this.nicknames = false,
     this.nicknamesFile,
+    this.ghostsFile,
     this.looksFile,
     this.legalDir = 'legal',
     this.leaderboardSize = 50,
@@ -50,6 +51,7 @@ class ServerConfig {
       carvingsFile: env['CARVINGS_FILE'] ?? _besideDataFile(env['DATA_FILE'] ?? 'data/scores.json', 'carvings.json'),
       nicknames: flag('NICKNAMES', false),
       nicknamesFile: env['NICKNAMES_FILE'] ?? _besideDataFile(env['DATA_FILE'] ?? 'data/scores.json', 'nicknames.json'),
+      ghostsFile: env['GHOSTS_FILE'] ?? _besideDataFile(env['DATA_FILE'] ?? 'data/scores.json', 'ghosts.json'),
       looksFile: env['LOOKS_FILE'] ?? _besideDataFile(env['DATA_FILE'] ?? 'data/scores.json', 'looks.json'),
       legalDir: env['LEGAL_DIR'] ?? 'legal',
       piApiBase: env['PI_API_BASE'] ?? 'https://api.minepi.com',
@@ -100,6 +102,9 @@ class ServerConfig {
 
   /// Where nicknames are persisted; null keeps them in memory only.
   final String? nicknamesFile;
+
+  /// The best replayed climb of each week, raced as a ghost.
+  final String? ghostsFile;
 
   /// Where characters, skins owned and worn are persisted; null keeps them
   /// in memory only.

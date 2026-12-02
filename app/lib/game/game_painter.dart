@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:sisyphus_core/sisyphus_core.dart';
 
 import '../ui/theme.dart' show koreanFallback;
+import '../copy.dart';
 import 'game_controller.dart';
 import 'pusher_painter.dart';
 import 'scene.dart';
@@ -100,6 +101,7 @@ class _LanePainter {
     _markers(markers);
     _rocks();
     _ghosts(ghosts);
+    _bestGhost();
     _figure(figure, look, sprite);
     _stone();
     _will();
@@ -256,6 +258,35 @@ class _LanePainter {
     for (final x in [gx - half, gx + half]) {
       if (x > 1 && x < w - 1) canvas.drawRect(Rect.fromLTWH(x - 1.5, top, 3, rh), edge);
     }
+  }
+
+  /// The week's best climb, replayed beside this one: a golden see-through
+  /// stone with its climber's name, or a note at the edge when out of view.
+  void _bestGhost() {
+    final g = lane.ghost?.climber;
+    if (g == null || g.state == ClimbState.over) return;
+    final gold = const Color(0xFFE8C46B);
+    if (g.y > hi - 1 || g.y < lo + 1) {
+      final ahead = g.y > climber.y;
+      final m = (g.y - climber.y).abs().round();
+      _text(ahead ? Copy.ghostAhead(lane.ghostName, m) : Copy.ghostBehind(lane.ghostName, m),
+          Offset(pathRight - 6, ahead ? _hudBottom + 22 : h - 28), gold.withValues(alpha: 0.85),
+          align: TextAlign.right, bold: true);
+      return;
+    }
+    final center = Offset(g.x * w, toScreen(g.y));
+    canvas
+      ..drawCircle(center, stoneRadius, Paint()..color = gold.withValues(alpha: 0.28))
+      ..drawCircle(
+          center,
+          stoneRadius,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = max(1.5, stoneRadius * 0.08)
+            ..color = gold.withValues(alpha: 0.7));
+    final sy = center.dy - stoneRadius - 14;
+    _text(Copy.ghostLabel(lane.ghostName), Offset(center.dx, sy), gold.withValues(alpha: 0.9 * _belowHud(sy)),
+        align: TextAlign.center, bold: true);
   }
 
   /// Everyone else pushing their own stone at this very moment.
