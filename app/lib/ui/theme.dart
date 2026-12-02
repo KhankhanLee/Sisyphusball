@@ -20,8 +20,13 @@ abstract final class TextStyles {
   static const shadow = [Shadow(color: Color(0x99000000), blurRadius: 8, offset: Offset(0, 2))];
 }
 
+/// Hangul comes from the bundled Noto Sans KR; everything else keeps the
+/// default font.
+const koreanFallback = ['NotoSansKR'];
+
 ThemeData buildTheme() => ThemeData(
       brightness: Brightness.dark,
+      fontFamilyFallback: koreanFallback,
       scaffoldBackgroundColor: Palette.background,
       colorScheme: const ColorScheme.dark(primary: Palette.accent),
       snackBarTheme: const SnackBarThemeData(

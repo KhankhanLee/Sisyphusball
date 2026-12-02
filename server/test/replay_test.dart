@@ -68,6 +68,10 @@ void main() {
     final (status, body) = await call('/api/runs/$id/finish', token: token, body: {'score': score, ...log.toJson()});
     expect(status, 200, reason: '$body');
     expect(body['standing']['best'], score);
+    final board = await http.get(base.resolve('/api/leaderboard'));
+    final endings = (jsonDecode(board.body) as Map)['stats']['endings'];
+    expect(endings['rock'], 1, reason: 'the replay showed it hit something');
+    expect(endings['will'], 0);
   });
 
   test('a score the inputs do not earn is refused', () async {

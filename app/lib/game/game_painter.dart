@@ -4,6 +4,7 @@ import 'dart:ui' as ui show Image;
 import 'package:flutter/material.dart';
 import 'package:sisyphus_core/sisyphus_core.dart';
 
+import '../ui/theme.dart' show koreanFallback;
 import 'game_controller.dart';
 import 'pusher_painter.dart';
 import 'scene.dart';
@@ -363,6 +364,7 @@ class _LanePainter {
       text: TextSpan(
         text: text,
         style: TextStyle(
+          fontFamilyFallback: koreanFallback,
           fontSize: size ?? fontSize,
           color: color,
           fontWeight: bold ? FontWeight.bold : null,

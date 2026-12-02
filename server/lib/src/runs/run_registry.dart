@@ -14,7 +14,7 @@ import 'presence.dart';
 int maxReachableScore(Duration elapsed) => (elapsed.inMilliseconds / 1000 * maxPointsPerSecond * 1.15 + 3).floor();
 
 /// A run that was closed with a plausible score.
-typedef FinishedRun = ({int score, int week, int seed, int walls});
+typedef FinishedRun = ({int score, int week, int seed, int walls, bool? gaveUp, double? seconds});
 
 class _Run {
   _Run(this.owner, this.startedAt, this.week, this.seed) : lastSeen = startedAt;
@@ -80,11 +80,19 @@ class RunRegistry with Subject<ServerEvent> {
     if (score > maxReachableScore(elapsed)) {
       throw HttpError(422, 'score is faster than the stone can roll');
     }
-    if (verifyReplays) _verify(run, score, frames, inputs, elapsed);
-    return (score: score, week: run.week, seed: run.seed, walls: wallsBelow(Mountain(run.seed), score));
+    final replayed = verifyReplays ? _verify(run, score, frames, inputs, elapsed) : null;
+    return (
+      score: score,
+      week: run.week,
+      seed: run.seed,
+      walls: wallsBelow(Mountain(run.seed), score),
+      gaveUp: replayed?.gaveUp,
+      seconds: replayed?.t,
+    );
   }
 
-  void _verify(_Run run, int score, Object? frames, Object? inputs, Duration elapsed) {
+  /// Replays the climb; returns the climber as it ended.
+  Climber _verify(_Run run, int score, Object? frames, Object? inputs, Duration elapsed) {
     if (frames == null || inputs == null) throw HttpError(400, 'this version of the game is too old; reload it');
     if (frames is int && frames * frameTime > elapsed.inMilliseconds / 1000 * 1.1 + 5) {
       throw HttpError(422, 'the climb took longer than the run');
@@ -98,6 +106,7 @@ class RunRegistry with Subject<ServerEvent> {
     if (replayed.state != ClimbState.over || replayed.score != score) {
       throw HttpError(422, 'the climb does not add up to that score');
     }
+    return replayed;
   }
 
   Presence presence() {

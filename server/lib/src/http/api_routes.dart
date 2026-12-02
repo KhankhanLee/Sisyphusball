@@ -184,7 +184,8 @@ class ApiRoutes {
     final who = auth.requireSession(req.headers['authorization']);
     final body = await readJson(req, maxBytes: 2 * 1024 * 1024); // an hour's inputs at most
     final run = runs.finish(id, who, body['score'], frames: body['frames'], inputs: body['inputs']);
-    final result = scores.record(who, run.score, week: run.week, walls: run.walls);
+    final result =
+        scores.record(who, run.score, week: run.week, walls: run.walls, gaveUp: run.gaveUp, seconds: run.seconds);
     return jsonResponse({
       'score': run.score,
       'newFeats': result.newFeats,

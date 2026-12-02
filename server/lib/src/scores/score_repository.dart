@@ -80,7 +80,11 @@ class JsonFileScoreRepository extends InMemoryScoreRepository {
     totals
       ..runs = data['totalRuns'] as int? ?? 0
       ..meters = data['totalMeters'] as int? ?? 0
-      ..closedWeek = data['closedWeek'] as int? ?? 0;
+      ..closedWeek = data['closedWeek'] as int? ?? 0
+      ..willRuns = data['willRuns'] as int? ?? 0
+      ..willMeters = data['willMeters'] as int? ?? 0
+      ..rockRuns = data['rockRuns'] as int? ?? 0
+      ..rockMeters = data['rockMeters'] as int? ?? 0;
   }
 
   @override
@@ -117,6 +121,10 @@ class JsonFileScoreRepository extends InMemoryScoreRepository {
       'totalRuns': totals.runs,
       'totalMeters': totals.meters,
       'closedWeek': totals.closedWeek,
+      'willRuns': totals.willRuns,
+      'willMeters': totals.willMeters,
+      'rockRuns': totals.rockRuns,
+      'rockMeters': totals.rockMeters,
     }));
     await tmp.rename(path);
     if (backupsToKeep > 0) await _backUpOncePerDay(file);

@@ -102,12 +102,17 @@ class WorldTotals {
   /// The last week whose podium has been awarded.
   int closedWeek = 0;
 
+  /// How replayed climbs ended, and the meters climbed in each kind:
+  /// for tuning how fast the will drains.
+  int willRuns = 0, willMeters = 0, rockRuns = 0, rockMeters = 0;
+
   Map<String, dynamic> toJson() => {
         'players': players,
         'totalRuns': runs,
         'totalMeters': meters,
         // Every stone that was ever pushed is back at the bottom.
         'stonesAtSummit': 0,
+        'endings': {'will': willRuns, 'willMeters': willMeters, 'rock': rockRuns, 'rockMeters': rockMeters},
       };
 }
 

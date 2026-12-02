@@ -25,7 +25,7 @@ class ScoreService with Subject<ServerEvent> {
   /// Records a climb on [week]'s mountain (this week's when not given) that
   /// got through [walls] walls. Also returns the feats it earned.
   ({bool isBest, Standing standing, List<String> newFeats}) record(Identity who, int score,
-      {int? week, int walls = 0}) {
+      {int? week, int walls = 0, bool? gaveUp, double? seconds}) {
     _closeFinishedWeeks();
     week ??= calendar.week;
     final time = calendar.now;
@@ -63,13 +63,23 @@ class ScoreService with Subject<ServerEvent> {
         ..weekBest = score
         ..weekBestAt = now;
     }
-    _repository.totals
+    final totals = _repository.totals
       ..runs += 1
       ..meters += score;
+    if (gaveUp == true) {
+      totals
+        ..willRuns += 1
+        ..willMeters += score;
+    } else if (gaveUp == false) {
+      totals
+        ..rockRuns += 1
+        ..rockMeters += score;
+    }
     _repository.save(player);
     _forgetRankings();
 
     final standing = standingOf(who.uid);
+    notify(RunFinished(who.username, score, gaveUp: gaveUp, seconds: seconds));
     if (isBest) notify(PersonalBest(who.username, score, standing.rank));
     notify(LeaderboardChanged(leaderboard()));
     return (

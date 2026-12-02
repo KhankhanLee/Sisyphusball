@@ -24,6 +24,17 @@ final class PresenceChanged extends ServerEvent {
 }
 
 /// A player beat their own best.
+/// A climb was recorded: how high, how long, and how it ended (null when
+/// the server did not replay it).
+final class RunFinished extends ServerEvent {
+  const RunFinished(this.username, this.score, {this.gaveUp, this.seconds});
+
+  final String username;
+  final int score;
+  final bool? gaveUp; // true: the will ran out; false: a rock or wall
+  final double? seconds;
+}
+
 final class PersonalBest extends ServerEvent {
   const PersonalBest(this.username, this.score, this.rank);
 

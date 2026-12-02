@@ -45,7 +45,7 @@ class LiveClient implements Observer<ServerEvent> {
           'type': 'carvings',
           'carvings': [for (final c in carvings) c.toPublicJson()],
         },
-      PersonalBest() => null,
+      PersonalBest() || RunFinished() => null,
     };
     if (message != null) _socket.sink.add(jsonEncode(message));
   }
@@ -59,8 +59,15 @@ class ActivityLog implements Observer<ServerEvent> {
 
   @override
   void onEvent(ServerEvent event) {
-    if (event case PersonalBest(:final username, :final score, :final rank)) {
-      _out.writeln('[best] $username pushed to ${score}m (rank ${rank ?? '-'}). The stone is back at the bottom.');
+    switch (event) {
+      case PersonalBest(:final username, :final score, :final rank):
+        _out.writeln('[best] $username pushed to ${score}m (rank ${rank ?? '-'}). The stone is back at the bottom.');
+      case RunFinished(:final username, :final score, :final gaveUp, :final seconds):
+        final how = switch (gaveUp) { true => 'the will ran out', false => 'hit a rock', null => 'not replayed' };
+        final time = seconds == null ? '' : ' in ${seconds.round()}s';
+        _out.writeln('[run] $username ${score}m$time, $how');
+      default:
+        break;
     }
   }
 }
