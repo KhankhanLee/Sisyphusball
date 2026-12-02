@@ -68,6 +68,17 @@ void main() {
     final (status, body) = await call('/api/runs/$id/finish', token: token, body: {'score': score, ...log.toJson()});
     expect(status, 200, reason: '$body');
     expect(body['standing']['best'], score);
+    final board = await http.get(base.resolve('/api/leaderboard'));
+    final endings = (jsonDecode(board.body) as Map)['stats']['endings'];
+    expect(endings['rock'], 1, reason: 'the replay showed it hit something');
+    expect(endings['will'], 0);
+
+    // the week's best replayed climb becomes the ghost others race
+    final ghost = (jsonDecode((await http.get(base.resolve('/api/ghost'))).body) as Map)['ghost'] as Map;
+    expect(ghost['score'], score);
+    expect(ghost['seed'], app.calendar.seed);
+    expect(ghost['frames'], log.frames);
+    expect(ReplayClimberCheck.finalScore(ghost), score);
   });
 
   test('a score the inputs do not earn is refused', () async {
@@ -106,4 +117,15 @@ void main() {
     expect(status, 422);
     expect(body['error'], contains('longer'));
   });
+}
+
+/// Plays a ghost from the API to its end.
+abstract final class ReplayClimberCheck {
+  static int finalScore(Map ghost) {
+    final r = ReplayClimber(Mountain(ghost['seed'] as int), (ghost['inputs'] as List).cast<int>());
+    for (var f = 0; f < (ghost['frames'] as int); f++) {
+      r.step();
+    }
+    return r.climber.score;
+  }
 }

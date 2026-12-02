@@ -21,6 +21,7 @@ import 'src/nicknames/nickname_service.dart';
 import 'src/nicknames/nickname_store.dart';
 import 'src/payments/payment_desk.dart';
 import 'src/payments/pi_payments.dart';
+import 'src/runs/ghost_store.dart';
 import 'src/runs/mountain_calendar.dart';
 import 'src/runs/run_registry.dart';
 import 'src/scores/score_repository.dart';
@@ -40,6 +41,7 @@ export 'src/payments/pi_payments.dart';
 export 'src/config.dart';
 export 'src/http/http_error.dart' show HttpError;
 export 'src/events.dart';
+export 'src/runs/ghost_store.dart';
 export 'src/runs/mountain_calendar.dart';
 export 'src/runs/presence.dart';
 export 'src/runs/run_registry.dart' show FinishedRun, RunRegistry, maxReachableScore;
@@ -63,10 +65,12 @@ class SisyphusServer {
     PiPayments? payments,
     NicknameStore? nicknameStore,
     LookStore? lookStore,
+    GhostStore? ghostStore,
     MountainCalendar? calendar,
     IOSink? log,
   })  : _log = log,
         calendar = calendar ?? MountainCalendar(baseSeed: config.seed, weekly: config.weeklyMountain),
+        ghosts = ghostStore ?? GhostStore(),
         runs = RunRegistry(verifyReplays: config.replayCheck) {
     scores = ScoreService(repository, boardSize: config.leaderboardSize, calendar: this.calendar);
     nicknames = NicknameService(
@@ -101,6 +105,7 @@ class SisyphusServer {
   final IOSink? _log;
   late final ScoreService scores;
   final RunRegistry runs;
+  final GhostStore ghosts;
   late final AuthService auth;
   late final NicknameService nicknames;
   late final CarvingService carvings;
@@ -114,6 +119,7 @@ class SisyphusServer {
         scores: scores,
         runs: runs,
         calendar: calendar,
+        ghosts: ghosts,
         carvings: carvings,
         looks: looks,
         payDesk: payDesk,

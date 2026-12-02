@@ -1,8 +1,11 @@
+import 'package:sisyphus_core/sisyphus_core.dart' show CallbackObserver;
+
 import 'ads/ad_breaks.dart';
 import 'audio/sfx.dart';
 import 'auth/auth_service.dart';
 import 'auth/auth_strategy.dart';
 import 'copy.dart';
+import 'events.dart';
 import 'data/api_client.dart';
 import 'data/diagnostics.dart';
 import 'data/live_feed.dart';
@@ -75,7 +78,10 @@ class AppServices {
       ..attach(player)
       ..attach(leaderboard)
       ..attach(presence)
-      ..attach(this.sfx);
+      ..attach(this.sfx)
+      ..attach(CallbackObserver<AppEvent>((e) {
+        if (e is RunRecorded) refreshGhost().ignore(); // a new best may be the one to race now
+      }));
     auth.attach(player);
     if (diagnostics != null) auth.attach(diagnostics);
     feed
@@ -129,6 +135,7 @@ class AppServices {
     }
     _settings = settings;
     game.seed = settings.seed;
+    refreshGhost().ignore();
     carvings.setPrice(settings.carvePrice);
     player.enableNicknames(settings.nicknames);
     looks.setShopOpen(settings.shop);
@@ -136,6 +143,16 @@ class AppServices {
     if (player.signedIn) {
       await carve.settle(takePendingPayment());
       await shop.load();
+    }
+  }
+
+  /// Fetches the week's best climb, to race as a ghost.
+  Future<void> refreshGhost() async {
+    try {
+      final g = (await api.get('/api/ghost'))['ghost'];
+      game.ghostRun = g is Map<String, dynamic> ? GhostRun.fromJson(g) : null;
+    } catch (_) {
+      // no ghost this time
     }
   }
 
@@ -148,6 +165,7 @@ class AppServices {
       final fresh = ServerSettings.fromJson(await api.get('/api/config'));
       _settings = fresh;
       game.seed = fresh.seed;
+      await refreshGhost();
     } catch (_) {
       // offline: keep climbing last week's mountain
     }

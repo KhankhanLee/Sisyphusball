@@ -119,7 +119,7 @@ class _FooterLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextButton(
         onPressed: onTap,
-        style: TextButton.styleFrom(foregroundColor: Palette.muted, textStyle: const TextStyle(fontSize: 12)),
+        style: TextButton.styleFrom(foregroundColor: Palette.muted, textStyle: const TextStyle(fontSize: 12, fontFamilyFallback: koreanFallback)),
         child: Text(label),
       );
 }

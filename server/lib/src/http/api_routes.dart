@@ -14,6 +14,7 @@ import '../nicknames/nickname_service.dart';
 import '../payments/payment_desk.dart';
 import '../events.dart';
 import '../live/observers.dart';
+import '../runs/ghost_store.dart';
 import '../runs/mountain_calendar.dart';
 import '../runs/run_registry.dart';
 import '../scores/score_service.dart';
@@ -33,9 +34,10 @@ import 'middleware.dart';
 ///   POST /api/me/look              (bearer) {character, skin} → {look, owned}
 ///   POST /api/me/title             (bearer) {feat | null} → {standing}   title beside the name
 ///   GET  /api/leaderboard
+///   GET  /api/ghost                {ghost: {username, score, seed, frames, inputs} | null}   this week's best, to race
 ///   POST /api/runs                 (bearer) {seed} → {runId, seed, week}
 ///   POST /api/runs/{id}/progress   (bearer) {height, x}
-///   POST /api/runs/{id}/finish     (bearer) {score, frames, inputs}   replayed (REPLAY_CHECK)
+///   POST /api/runs/{id}/finish     (bearer) {score, frames, inputs, tz}   replayed (REPLAY_CHECK); tz in minutes
 ///   GET  /api/carvings             words carved into the mountain
 ///   POST /api/payments/approve     (bearer) {paymentId}        carvings, skins
 ///   POST /api/payments/complete    (bearer) {paymentId, txid}
@@ -51,6 +53,7 @@ class ApiRoutes {
     required this.scores,
     required this.runs,
     required this.calendar,
+    required this.ghosts,
     required this.carvings,
     required this.looks,
     required this.payDesk,
@@ -65,6 +68,7 @@ class ApiRoutes {
   final ScoreService scores;
   final RunRegistry runs;
   final MountainCalendar calendar;
+  final GhostStore ghosts;
   final CarvingService carvings;
   final LookService looks;
   final PaymentDesk payDesk;
@@ -82,6 +86,7 @@ class ApiRoutes {
     ..post('/api/me/look', _equip)
     ..post('/api/me/title', _chooseTitle)
     ..get('/api/leaderboard', _leaderboard)
+    ..get('/api/ghost', _ghost)
     ..post('/api/runs', _startRun)
     ..post('/api/runs/<id>/progress', _progress)
     ..post('/api/runs/<id>/finish', _finish)
@@ -160,6 +165,8 @@ class ApiRoutes {
     return jsonResponse(settings);
   }
 
+  Response _ghost(Request _) => jsonResponse({'ghost': ghosts.of(calendar.week)?.toJson()});
+
   Response _leaderboard(Request _) => jsonResponse(scores.leaderboard().toJson());
 
   /// The client says which mountain it is on; a run counts for that week,
@@ -184,7 +191,20 @@ class ApiRoutes {
     final who = auth.requireSession(req.headers['authorization']);
     final body = await readJson(req, maxBytes: 2 * 1024 * 1024); // an hour's inputs at most
     final run = runs.finish(id, who, body['score'], frames: body['frames'], inputs: body['inputs']);
-    final result = scores.record(who, run.score, week: run.week, walls: run.walls);
+    final result =
+        scores.record(who, run.score,
+            week: run.week, walls: run.walls, gaveUp: run.gaveUp, seconds: run.seconds, tz: body['tz']);
+    if (run.gaveUp != null && run.score > 0) {
+      // replayed and verified: the week's best becomes the ghost to race
+      await ghosts.offer(Ghost(
+        username: who.username,
+        score: run.score,
+        week: run.week,
+        seed: run.seed,
+        frames: body['frames'] as int,
+        inputs: (body['inputs'] as List).cast<int>(),
+      ));
+    }
     return jsonResponse({
       'score': run.score,
       'newFeats': result.newFeats,

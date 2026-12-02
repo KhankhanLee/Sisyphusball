@@ -77,7 +77,7 @@ class RunReporter with Subject<AppEvent> implements Observer<AppEvent> {
 
   Future<RunResult> _submit(String id, int score, InputLog? log) async {
     try {
-      final res = await _api.post('/api/runs/$id/finish', {'score': score, ...?log?.toJson()});
+      final res = await _api.post('/api/runs/$id/finish', {'score': score, ...?log?.toJson(), 'tz': DateTime.now().timeZoneOffset.inMinutes});
       return RunResult(
         score: score,
         isBest: res['isBest'] as bool? ?? false,

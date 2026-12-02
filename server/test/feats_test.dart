@@ -99,4 +99,26 @@ void main() {
     runs.finish(id2, alice, 1);
     runs.dispose();
   });
+
+  test('how climbs end is counted, for tuning the will', () {
+    final events = <ServerEvent>[];
+    scores.attach(CallbackObserver(events.add));
+    scores.record(alice, 30, gaveUp: true, seconds: 41);
+    scores.record(alice, 12, gaveUp: false, seconds: 9);
+    scores.record(bob, 5); // not replayed
+    final endings = scores.leaderboard().totals.toJson()['endings'];
+    expect(endings, {'will': 1, 'willMeters': 30, 'rock': 1, 'rockMeters': 12});
+    expect(events.whereType<RunFinished>().map((e) => e.gaveUp), [true, false, null]);
+  });
+
+  test('a streak counts days where the player lives', () {
+    const kst = 9 * 60; // Korea, UTC+9
+    now = DateTime.utc(2026, 12, 2, 14); // 23:00 in Seoul
+    scores.record(alice, 5, tz: kst);
+    now = DateTime.utc(2026, 12, 2, 23); // 08:00 the next day in Seoul, still Dec 2 in UTC
+    scores.record(alice, 5, tz: kst);
+    expect(scores.standingOf('a').streak, 2, reason: 'two Seoul days in a row');
+    scores.record(bob, 5, tz: 99999); // nonsense is ignored: UTC
+    expect(scores.standingOf('b').streak, 1);
+  });
 }

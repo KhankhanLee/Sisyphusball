@@ -67,3 +67,28 @@ Climber replay(Mountain mountain, {required Object? frames, required Object? inp
 }
 
 int _int(Object? v) => v is int && v >= 0 ? v : throw ReplayError('bad inputs');
+
+/// Plays a recorded climb back one frame at a time, alongside a live one
+/// (a ghost). The record is trusted: it was checked by the server.
+class ReplayClimber {
+  ReplayClimber(Mountain mountain, List<int> changes) : climber = Climber(mountain), _changes = changes {
+    _next = changes.isEmpty ? -1 : changes[0];
+  }
+
+  final Climber climber;
+  final List<int> _changes;
+  int _i = 0, _next = -1, _frame = 0;
+  bool _pushing = false;
+
+  /// Advances one frame, as [InputLog] recorded it.
+  void step() {
+    while (_next == _frame && _i + 2 < _changes.length) {
+      _pushing = _changes[_i + 1] == 1;
+      climber.steerTo(_changes[_i + 2] / Climber.steerSteps);
+      _i += 3;
+      _next = _i < _changes.length ? _frame + _changes[_i] : -1;
+    }
+    climber.step(frameTime, pushing: _pushing);
+    _frame++;
+  }
+}

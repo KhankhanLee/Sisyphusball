@@ -144,4 +144,61 @@ void main() {
     Sfx(tones: tones, haptics: false).onEvent(const StoneCrashed(0, 4, gaveUp: true));
     expect(tones.played, [440, 330]);
   });
+
+  test('the week\'s best is raced as a ghost on the same mountain, frame for frame', () {
+    // record a climb to race
+    final first = GameController(random: Random(4));
+    RunEnded? recorded;
+    first
+      ..attach(CallbackObserver((e) {
+        if (e is RunEnded) recorded = e;
+      }))
+      ..start(GameMode.solo)
+      ..setPushing(0, true);
+    for (var i = 0; i < 60 * 120 && recorded == null; i++) {
+      first.tick(1 / 60);
+    }
+    final log = recorded!.logs.single;
+    final game = GameController(random: Random(5))
+      ..ghostRun = GhostRun(
+          username: 'atlas', score: recorded!.scores.single, seed: first.seed, frames: log.frames, inputs: log.changes);
+    game.start(GameMode.solo);
+    final lane = game.lanes.single;
+    expect(lane.ghostName, 'atlas');
+    game.setPushing(0, true);
+    for (var i = 0; i < 30; i++) {
+      game.tick(1 / 60);
+    }
+    // both pushed the same way so far: the ghost is right beside the stone
+    expect(lane.ghost!.climber.y, closeTo(lane.climber.y, 1e-9));
+
+    // another mountain: no ghost
+    final other = GameController(seed: first.seed + 1)..ghostRun = game.ghostRun;
+    other.start(GameMode.solo);
+    expect(other.lanes.single.ghost, isNull);
+  });
+
+  test('on a 120 Hz screen the stone is drawn moving every refresh, not every other one', () {
+    final game = GameController()
+      ..start(GameMode.solo)
+      ..setPushing(0, true);
+    for (var i = 0; i < 30; i++) {
+      game.tick(1 / 60); // get moving
+    }
+    final lane = game.lanes.single;
+    final drawn = <double>[], simulated = <double>[];
+    for (var i = 0; i < 12; i++) {
+      game.tick(1 / 120);
+      drawn.add(lane.viewY);
+      simulated.add(lane.climber.y);
+    }
+    for (var i = 1; i < drawn.length; i++) {
+      expect(drawn[i], greaterThan(drawn[i - 1]), reason: 'refresh $i');
+    }
+    expect({for (var i = 1; i < simulated.length; i++) simulated[i] == simulated[i - 1]}, contains(true),
+        reason: 'the climb itself only moves every other refresh');
+    for (var i = 0; i < drawn.length; i++) {
+      expect(drawn[i], lessThanOrEqualTo(simulated[i]), reason: 'drawn between frames, never ahead');
+    }
+  });
 }

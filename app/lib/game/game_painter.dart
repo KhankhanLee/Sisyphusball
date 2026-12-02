@@ -4,6 +4,8 @@ import 'dart:ui' as ui show Image;
 import 'package:flutter/material.dart';
 import 'package:sisyphus_core/sisyphus_core.dart';
 
+import '../ui/theme.dart' show koreanFallback;
+import '../copy.dart';
 import 'game_controller.dart';
 import 'pusher_painter.dart';
 import 'scene.dart';
@@ -71,7 +73,7 @@ class _LanePainter {
   double get pathRight => w * 0.96;
 
   /// Where the stone (and Sisyphus under it) is across the path.
-  double get ballX => climber.x * w;
+  double get ballX => lane.viewX * w;
   double get stoneRadius => ballRadius * scale;
   double get fontSize => max(10.0, scale * 0.32);
   Climber get climber => lane.climber;
@@ -99,6 +101,7 @@ class _LanePainter {
     _markers(markers);
     _rocks();
     _ghosts(ghosts);
+    _bestGhost();
     _figure(figure, look, sprite);
     _stone();
     _will();
@@ -257,6 +260,35 @@ class _LanePainter {
     }
   }
 
+  /// The week's best climb, replayed beside this one: a golden see-through
+  /// stone with its climber's name, or a note at the edge when out of view.
+  void _bestGhost() {
+    final g = lane.ghost?.climber;
+    if (g == null || g.state == ClimbState.over) return;
+    final gold = const Color(0xFFE8C46B);
+    if (g.y > hi - 1 || g.y < lo + 1) {
+      final ahead = g.y > climber.y;
+      final m = (g.y - climber.y).abs().round();
+      _text(ahead ? Copy.ghostAhead(lane.ghostName, m) : Copy.ghostBehind(lane.ghostName, m),
+          Offset(pathRight - 6, ahead ? _hudBottom + 22 : h - 28), gold.withValues(alpha: 0.85),
+          align: TextAlign.right, bold: true);
+      return;
+    }
+    final center = Offset(lane.ghostViewX * w, toScreen(lane.ghostViewY));
+    canvas
+      ..drawCircle(center, stoneRadius, Paint()..color = gold.withValues(alpha: 0.28))
+      ..drawCircle(
+          center,
+          stoneRadius,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = max(1.5, stoneRadius * 0.08)
+            ..color = gold.withValues(alpha: 0.7));
+    final sy = center.dy - stoneRadius - 14;
+    _text(Copy.ghostLabel(lane.ghostName), Offset(center.dx, sy), gold.withValues(alpha: 0.9 * _belowHud(sy)),
+        align: TextAlign.center, bold: true);
+  }
+
   /// Everyone else pushing their own stone at this very moment.
   void _ghosts(List<Ghost> ghosts) {
     final paint = Paint()..color = const Color(0x47E8DCC6);
@@ -274,7 +306,7 @@ class _LanePainter {
   /// slipped away from him.
   void _figure(Color color, Look? look, ui.Image? sprite) => paintPusher(canvas,
       x: ballX,
-      top: toScreen(climber.figureY) + stoneRadius,
+      top: toScreen(lane.viewFigureY) + stoneRadius,
       s: scale * 0.5,
       look: look,
       tint: color,
@@ -293,7 +325,7 @@ class _LanePainter {
   }
 
   void _stone() {
-    final center = Offset(ballX, toScreen(climber.y));
+    final center = Offset(ballX, toScreen(lane.viewY));
     final r = stoneRadius;
     canvas.drawCircle(
       center,
@@ -309,7 +341,7 @@ class _LanePainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = max(1, r * 0.08);
     for (var i = 0; i < 3; i++) {
-      final a = climber.rotation + i * pi * 2 / 3;
+      final a = lane.viewRotation + i * pi * 2 / 3;
       canvas.drawCircle(center + Offset(cos(a), sin(a)) * (r * 0.45), r * 0.18, grain);
     }
   }
@@ -319,7 +351,7 @@ class _LanePainter {
   void _will() {
     final c = climber;
     if (c.state != ClimbState.climbing || c.max <= 0) return;
-    final center = Offset(ballX, toScreen(c.y));
+    final center = Offset(ballX, toScreen(lane.viewY));
     final r = stoneRadius + max(4.0, stoneRadius * 0.28);
     final low = c.will < 0.3;
     final pulse = low ? 0.55 + 0.45 * sin(c.t * 12).abs() : 1.0;
@@ -363,6 +395,7 @@ class _LanePainter {
       text: TextSpan(
         text: text,
         style: TextStyle(
+          fontFamilyFallback: koreanFallback,
           fontSize: size ?? fontSize,
           color: color,
           fontWeight: bold ? FontWeight.bold : null,

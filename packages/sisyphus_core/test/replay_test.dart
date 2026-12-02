@@ -96,4 +96,15 @@ void main() {
     expect(() => replay(m, frames: 10, inputs: 'nope'), throwsA(isA<ReplayError>()));
     expect(replay(m, frames: 120, inputs: [0, 1, 512]).score, greaterThan(0));
   });
+
+  test('a ghost plays a record back frame by frame to the same end', () {
+    final (played, log) = playAndRecord(Mountain(), 7);
+    final ghost = ReplayClimber(Mountain(), log.changes);
+    for (var f = 0; f < log.frames; f++) {
+      ghost.step();
+    }
+    expect(ghost.climber.score, played.score);
+    expect(ghost.climber.y, played.y);
+    expect(ghost.climber.state, ClimbState.over);
+  });
 }
