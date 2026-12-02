@@ -21,6 +21,7 @@ import 'models/tutorial_model.dart';
 import 'payments/carve_service.dart';
 import 'pi/pi_sdk.dart';
 import 'shop/shop_service.dart';
+import 'story/story_library.dart';
 
 /// Composition root: creates every service and model once and wires the
 /// observers to their subjects. This table is the whole event flow:
@@ -103,6 +104,7 @@ class AppServices {
   final carvings = CarvingsModel();
   final looks = LookModel();
   final sprites = Sprites();
+  final story = StoryLibrary();
   late final SceneOverlayModel overlay;
   late final TutorialModel tutorial;
 
@@ -114,6 +116,7 @@ class AppServices {
     sprites.load().ignore();
     sfx.loadSettings().ignore();
     tutorial.load().ignore();
+    story.load().ignore();
     final ServerSettings settings;
     try {
       settings = ServerSettings.fromJson(await api.get('/api/config'));
@@ -156,7 +159,7 @@ class AppServices {
     game
       ..detachAll()
       ..dispose();
-    for (final model in [screens, player, leaderboard, presence, carvings, looks, sprites, sfx]) {
+    for (final model in [screens, player, leaderboard, presence, carvings, looks, sprites, sfx, story]) {
       model.dispose();
     }
   }

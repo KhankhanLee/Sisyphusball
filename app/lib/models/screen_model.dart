@@ -8,7 +8,7 @@ import '../data/models.dart';
 import '../events.dart';
 import '../game/scene.dart';
 
-enum Screen { title, solo, versus, soloResult, versusResult, hallOfFame, shop, feats }
+enum Screen { title, solo, versus, soloResult, versusResult, hallOfFame, shop, feats, storyList, story }
 
 /// Which screen is showing. Navigation follows the game by itself:
 /// observes GameController (a run starts or ends) and RunReporter (the
@@ -68,6 +68,20 @@ class ScreenModel extends ChangeNotifier implements Observer<AppEvent> {
   void openShop() => _go(Screen.shop);
 
   void openFeats() => _go(Screen.feats);
+
+  void openStoryList() => _go(Screen.storyList);
+
+  /// The chapter being read, and where to go back to afterwards.
+  String? chapterId;
+  Screen _beforeStory = Screen.title;
+
+  void openChapter(String id) {
+    chapterId = id;
+    _beforeStory = screen;
+    _go(Screen.story);
+  }
+
+  void closeChapter() => _go(_beforeStory);
 
   void _go(Screen next) {
     screen = next;

@@ -17,6 +17,14 @@ abstract final class Copy {
   static const privacy = 'Privacy';
   static const soundOn = 'Sound: on';
 
+  // story
+  static const story = 'Story';
+  static const storySubtitle = 'Chapters open as you climb.';
+  static const lockedChapter = 'Not yet';
+  static const newChapter = 'New';
+  static String storyHint(int unread) => unread > 0 ? '$unread new' : 'Chapters';
+  static String readChapter(String title) => 'New chapter: $title';
+
   // feats and titles
   static const feats = 'Titles';
   static const featsHint = 'Feats';

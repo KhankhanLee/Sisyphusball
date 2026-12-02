@@ -19,6 +19,8 @@ class TitleScreen extends StatelessWidget {
     required this.onOpenPage,
     this.onShop,
     this.onFeats,
+    this.onStory,
+    this.storyHint,
     this.onChangeNickname,
     this.muted,
     this.onToggleSound,
@@ -29,6 +31,10 @@ class TitleScreen extends StatelessWidget {
   final VoidCallback onSolo, onVersus, onHallOfFame;
   final VoidCallback? onShop;
   final VoidCallback? onFeats;
+
+  /// Shown when there are chapters to read.
+  final VoidCallback? onStory;
+  final String? storyHint;
 
   /// Opens a server page such as `privacy` or `terms`.
   final void Function(String path) onOpenPage;
@@ -71,6 +77,7 @@ class TitleScreen extends StatelessWidget {
       GameButton(Copy.playSolo, hint: Copy.playSoloHint, primary: true, onPressed: player.signedIn ? onSolo : null),
       GameButton(Copy.playVersus, hint: Copy.playVersusHint, onPressed: onVersus),
       GameButton(Copy.hallOfFame, onPressed: onHallOfFame),
+      if (onStory != null) GameButton(Copy.story, hint: storyHint, onPressed: onStory),
       if (onFeats != null)
         GameButton(Copy.feats,
             hint: player.standing.streak > 0 ? Copy.streak(player.standing.streak) : Copy.featsHint,

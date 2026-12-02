@@ -24,6 +24,8 @@ class SoloResultScreen extends StatelessWidget {
     this.carved = false,
     this.carving = false,
     this.onCarve,
+    this.newChapter,
+    this.onReadChapter,
   });
 
   final int score;
@@ -37,6 +39,10 @@ class SoloResultScreen extends StatelessWidget {
   final double? carvePrice;
   final bool carved, carving;
   final VoidCallback? onCarve;
+
+  /// The title of a chapter this climb opened, if any.
+  final String? newChapter;
+  final VoidCallback? onReadChapter;
 
   String get _verdict {
     final r = result;
@@ -87,6 +93,8 @@ class SoloResultScreen extends StatelessWidget {
       else if (carvePrice != null && onCarve != null && score > 0 && result != null && result!.error == null)
         GameButton(carving ? Copy.carving : Copy.carve,
             hint: carving ? null : Copy.carveHintLine(carvePrice!), onPressed: carving ? null : onCarve),
+      if (newChapter != null && onReadChapter != null)
+        GameButton(Copy.readChapter(newChapter!), hint: Copy.story, onPressed: onReadChapter),
       GameButton(Copy.pushAgain, primary: true, onPressed: onAgain),
       GameButton(Copy.hallOfFame, onPressed: onHallOfFame),
       GameButton(Copy.home, onPressed: onHome),
