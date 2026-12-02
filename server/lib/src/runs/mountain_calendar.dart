@@ -11,6 +11,9 @@ class MountainCalendar {
   final DateTime Function() _clock;
   final _seeds = <int, int>{};
 
+  /// The time now, by this calendar's clock.
+  DateTime get now => _clock();
+
   /// The current week; always 0 when the mountain never changes.
   int get week => weekly ? weekOf(_clock()) : 0;
 

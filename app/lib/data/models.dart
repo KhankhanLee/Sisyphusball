@@ -62,7 +62,17 @@ class Player {
 }
 
 class Standing {
-  const Standing({this.best = 0, this.rank, this.runs = 0, this.totalMeters = 0, this.weekBest = 0, this.weekRank});
+  const Standing({
+    this.best = 0,
+    this.rank,
+    this.runs = 0,
+    this.totalMeters = 0,
+    this.weekBest = 0,
+    this.weekRank,
+    this.feats = const {},
+    this.title,
+    this.streak = 0,
+  });
 
   Standing.fromJson(Map<String, dynamic> j)
       : best = j['best'] as int? ?? 0,
@@ -70,7 +80,10 @@ class Standing {
         runs = j['runs'] as int? ?? 0,
         totalMeters = j['totalMeters'] as int? ?? 0,
         weekBest = j['weekBest'] as int? ?? 0,
-        weekRank = j['weekRank'] as int?;
+        weekRank = j['weekRank'] as int?,
+        feats = {for (final f in j['feats'] as List? ?? const []) f as String},
+        title = j['title'] as String?,
+        streak = j['streak'] as int? ?? 0;
 
   final int best;
   final int? rank;
@@ -80,6 +93,11 @@ class Standing {
   /// On this week's mountain.
   final int weekBest;
   final int? weekRank;
+
+  /// Feats earned (ids), the one whose title is shown, and days in a row.
+  final Set<String> feats;
+  final String? title;
+  final int streak;
 }
 
 DateTime? _time(Object? ms) => ms is int ? DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true) : null;
@@ -110,20 +128,25 @@ class WorldStats {
 }
 
 class BoardEntry {
-  const BoardEntry({required this.rank, required this.username, this.guest = false, required this.best, this.runs = 0});
+  const BoardEntry(
+      {required this.rank, required this.username, this.guest = false, required this.best, this.runs = 0, this.title});
 
   BoardEntry.fromJson(Map<String, dynamic> j)
       : rank = j['rank'] as int,
         username = j['username'] as String,
         guest = j['guest'] as bool? ?? false,
         best = j['best'] as int,
-        runs = j['runs'] as int? ?? 0;
+        runs = j['runs'] as int? ?? 0,
+        title = j['title'] as String?;
 
   final int rank;
   final String username;
   final bool guest;
   final int best;
   final int runs;
+
+  /// The title shown beside the name, if one is chosen.
+  final String? title;
 }
 
 class LiveClimber {
@@ -146,9 +169,13 @@ class LiveClimber {
 
 /// What became of one finished solo climb.
 class RunResult {
-  const RunResult({required this.score, this.isBest = false, this.standing, this.stats, this.error});
+  const RunResult(
+      {required this.score, this.isBest = false, this.standing, this.stats, this.error, this.newFeats = const []});
 
   final int score;
+
+  /// Feats this climb earned (ids).
+  final List<String> newFeats;
   final bool isBest;
   final Standing? standing;
   final WorldStats? stats;

@@ -2,6 +2,7 @@ import 'package:sisyphus_core/sisyphus_core.dart';
 
 import '../auth/identity.dart';
 import '../events.dart';
+import '../http/http_error.dart';
 import '../runs/mountain_calendar.dart';
 import 'score_models.dart';
 import 'score_repository.dart';
@@ -21,12 +22,15 @@ class ScoreService with Subject<ServerEvent> {
   List<PlayerRecord>? _ranking; // caches, rebuilt after any change
   (int, List<PlayerRecord>)? _weekRanking; // (week, ranking)
 
-  /// Records a climb on [week]'s mountain (this week's when not given).
-  ({bool isBest, Standing standing}) record(Identity who, int score, {int? week}) {
+  /// Records a climb on [week]'s mountain (this week's when not given) that
+  /// got through [walls] walls. Also returns the feats it earned.
+  ({bool isBest, Standing standing, List<String> newFeats}) record(Identity who, int score,
+      {int? week, int walls = 0}) {
+    _closeFinishedWeeks();
     week ??= calendar.week;
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final player = _repository.find(who.uid) ??
-        PlayerRecord(uid: who.uid, username: who.username, guest: who.guest);
+    final time = calendar.now;
+    final now = time.millisecondsSinceEpoch;
+    final player = _repository.find(who.uid) ?? PlayerRecord(uid: who.uid, username: who.username, guest: who.guest);
     final isBest = score > player.best;
     player
       ..username = who.username
@@ -38,6 +42,21 @@ class ScoreService with Subject<ServerEvent> {
         ..best = score
         ..bestAt = now;
     }
+    final today = dayOf(time);
+    if (player.lastDay != today) {
+      player
+        ..streak = player.lastDay == today - 1 ? player.streak + 1 : 1
+        ..lastDay = today;
+    }
+    if (walls > player.walls) player.walls = walls;
+    final before = {...player.feats};
+    player.feats.addAll(featsFor(FeatProgress(
+      runs: player.runs,
+      best: player.best,
+      totalMeters: player.totalMeters,
+      streak: player.streak,
+      walls: player.walls,
+    )));
     if (week > player.week || (week == player.week && score > player.weekBest)) {
       player
         ..week = week
@@ -53,7 +72,61 @@ class ScoreService with Subject<ServerEvent> {
     final standing = standingOf(who.uid);
     if (isBest) notify(PersonalBest(who.username, score, standing.rank));
     notify(LeaderboardChanged(leaderboard()));
-    return (isBest: isBest, standing: standing);
+    return (
+      isBest: isBest,
+      standing: standing,
+      newFeats: [
+        for (final f in feats)
+          if (player.feats.contains(f.id) && !before.contains(f.id)) f.id
+      ]
+    );
+  }
+
+  /// Gives [uid] the feat [featId] (earned outside a climb, such as carving).
+  /// Returns whether it is new.
+  bool award(String uid, String featId) {
+    final player = _repository.find(uid);
+    if (player == null || featById(featId) == null || !player.feats.add(featId)) return false;
+    _repository.save(player);
+    return true;
+  }
+
+  /// Shows the title of [featId] beside [uid]'s name; null shows none.
+  Standing chooseTitle(String uid, Object? featId) {
+    final player = _repository.find(uid);
+    if (player == null) throw HttpError(404, 'climb once first');
+    if (featId != null && (featId is! String || !player.feats.contains(featId))) {
+      throw HttpError(403, 'earn that title first');
+    }
+    player.title = featId as String?;
+    _repository.save(player);
+    _forgetRankings();
+    notify(LeaderboardChanged(leaderboard()));
+    return standingOf(uid);
+  }
+
+  /// Feats [uid] has earned.
+  Set<String> featsOf(String uid) => _repository.find(uid)?.feats ?? const {};
+
+  /// Awards the podium of every week that has ended since the last check.
+  /// Players' records still hold their best of a finished week until they
+  /// climb in the next one, so this runs before anything is recorded.
+  void _closeFinishedWeeks() {
+    if (!calendar.weekly) return;
+    final now = calendar.week;
+    final totals = _repository.totals;
+    if (totals.closedWeek >= now - 1) return;
+    for (var w = totals.closedWeek == 0 ? now - 1 : totals.closedWeek + 1; w < now; w++) {
+      final podium = _repository.players.where((p) => p.week == w && p.weekBest > 0).toList()
+        ..sort((a, b) {
+          final byBest = b.weekBest.compareTo(a.weekBest);
+          return byBest != 0 ? byBest : a.weekBestAt.compareTo(b.weekBestAt);
+        });
+      for (final p in podium.take(3)) {
+        if (p.feats.add('podium')) _repository.save(p);
+      }
+    }
+    totals.closedWeek = now - 1;
   }
 
   /// Shows [uid] as [username] on the board from now on.
@@ -72,7 +145,12 @@ class ScoreService with Subject<ServerEvent> {
     return _repository.players.any((p) => p.uid != uid && p.username.toLowerCase() == key);
   }
 
-  Leaderboard leaderboard() => Leaderboard(
+  Leaderboard leaderboard() {
+    _closeFinishedWeeks();
+    return _board();
+  }
+
+  Leaderboard _board() => Leaderboard(
         _ranked.take(boardSize).toList(),
         _repository.totals,
         weekTop: _rankedThisWeek.take(boardSize).toList(),
@@ -95,6 +173,9 @@ class ScoreService with Subject<ServerEvent> {
       totalMeters: p.totalMeters,
       weekBest: p.bestOfWeek(calendar.week),
       weekRank: rankIn(_rankedThisWeek),
+      feats: p.feats,
+      title: p.title,
+      streak: p.lastDay >= dayOf(calendar.now) - 1 ? p.streak : 0,
     );
   }
 

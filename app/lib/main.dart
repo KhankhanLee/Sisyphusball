@@ -6,11 +6,13 @@ import 'app_services.dart';
 import 'copy.dart';
 import 'data/api_client.dart';
 import 'data/diagnostics.dart';
+import 'data/models.dart';
 import 'game/game_controller.dart';
 import 'game/game_view.dart';
 import 'models/screen_model.dart';
 import 'payments/payment.dart';
 import 'ui/screens/carve_dialog.dart';
+import 'ui/screens/feats_screen.dart';
 import 'ui/screens/guest_name_dialog.dart';
 import 'ui/screens/hall_of_fame_screen.dart';
 import 'ui/screens/nickname_dialog.dart';
@@ -153,6 +155,15 @@ class _GameShellState extends State<GameShell> {
     });
   }
 
+  Future<void> _chooseTitle(String? featId) async {
+    try {
+      final res = await s.api.post('/api/me/title', {'feat': featId});
+      s.player.updateStanding(Standing.fromJson(res['standing'] as Map<String, dynamic>));
+    } on ApiException catch (e) {
+      _toast(e.message);
+    }
+  }
+
   void _toast(String message) {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
@@ -186,6 +197,7 @@ class _GameShellState extends State<GameShell> {
             onOpenPage: _openPage,
             onChangeNickname: _editNickname,
             onShop: s.screens.openShop,
+            onFeats: s.screens.openFeats,
             muted: s.sfx.muted,
             onToggleSound: s.sfx.toggleMuted,
           ),
@@ -219,6 +231,12 @@ class _GameShellState extends State<GameShell> {
             signedIn: s.player.signedIn,
             onWear: _wear,
             onBuy: _buy,
+            onBack: s.screens.showTitle,
+          ),
+        Screen.feats => FeatsScreen(
+            standing: s.player.standing,
+            signedIn: s.player.signedIn && s.player.player?.guest == false,
+            onChoose: _chooseTitle,
             onBack: s.screens.showTitle,
           ),
         Screen.hallOfFame => HallOfFameScreen(

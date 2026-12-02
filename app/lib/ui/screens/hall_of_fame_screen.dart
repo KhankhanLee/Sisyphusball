@@ -165,7 +165,7 @@ class _RankRow extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(Copy.playerName(entry.username, isGuest: entry.guest),
                   overflow: TextOverflow.ellipsis, style: TextStyles.body),
-              Text('${tierFor(entry.best).name} · ${Copy.timesPushed(entry.runs)}',
+              Text('${entry.title ?? tierFor(entry.best).name} · ${Copy.timesPushed(entry.runs)}',
                   style: const TextStyle(fontSize: 11, color: Palette.muted)),
             ]),
           ),

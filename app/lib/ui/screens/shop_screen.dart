@@ -155,6 +155,8 @@ class _SkinRow extends StatelessWidget {
       action = const Text(Copy.wearing, style: TextStyle(color: Palette.accent, fontWeight: FontWeight.w700));
     } else if (owned) {
       action = OutlinedButton(onPressed: signedIn ? onWear : null, child: const Text(Copy.wear));
+    } else if (skin.unlockedBy != null) {
+      action = const Icon(Icons.lock_outline, size: 18, color: Palette.muted);
     } else if (buying) {
       action = const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2));
     } else {
@@ -181,6 +183,9 @@ class _SkinRow extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(skin.name, style: const TextStyle(fontWeight: FontWeight.w800, color: Palette.ink)),
               Text(skin.blurb, style: TextStyles.small),
+              if (skin.unlockedBy != null && !owned)
+                if (featById(skin.unlockedBy!) case final feat?)
+                  Text(Copy.unlockBy(feat.goal), style: const TextStyle(fontSize: 12, color: Palette.accent)),
             ]),
           ),
           const SizedBox(width: 10),

@@ -14,7 +14,12 @@ class PlayerRecord {
     this.week = 0,
     this.weekBest = 0,
     this.weekBestAt = 0,
-  });
+    Set<String>? feats,
+    this.title,
+    this.streak = 0,
+    this.lastDay = 0,
+    this.walls = 0,
+  }) : feats = feats ?? {};
 
   factory PlayerRecord.fromJson(Map<String, dynamic> j) => PlayerRecord(
         uid: j['uid'] as String,
@@ -28,6 +33,11 @@ class PlayerRecord {
         week: j['week'] as int? ?? 0,
         weekBest: j['weekBest'] as int? ?? 0,
         weekBestAt: j['weekBestAt'] as int? ?? 0,
+        feats: {for (final f in j['feats'] as List? ?? const []) f as String},
+        title: j['title'] as String?,
+        streak: j['streak'] as int? ?? 0,
+        lastDay: j['lastDay'] as int? ?? 0,
+        walls: j['walls'] as int? ?? 0,
       );
 
   final String uid;
@@ -44,6 +54,20 @@ class PlayerRecord {
   int weekBest;
   int weekBestAt;
 
+  /// Feats earned (ids), and the one whose title is shown, if any.
+  final Set<String> feats;
+  String? title;
+
+  /// Days in a row with a climb, and the last such day (see [dayOf]).
+  int streak;
+  int lastDay;
+
+  /// Most walls passed in one climb.
+  int walls;
+
+  /// The chosen title's text, if any.
+  String? get titleText => title == null ? null : featById(title!)?.title;
+
   /// Best on [currentWeek]'s mountain; 0 when not climbed this week.
   int bestOfWeek(int currentWeek) => week == currentWeek ? weekBest : 0;
 
@@ -59,6 +83,11 @@ class PlayerRecord {
         'week': week,
         'weekBest': weekBest,
         'weekBestAt': weekBestAt,
+        'feats': feats.toList()..sort(),
+        if (title != null) 'title': title,
+        'streak': streak,
+        'lastDay': lastDay,
+        'walls': walls,
       };
 }
 
@@ -69,6 +98,9 @@ class WorldTotals {
   int players;
   int runs;
   int meters;
+
+  /// The last week whose podium has been awarded.
+  int closedWeek = 0;
 
   Map<String, dynamic> toJson() => {
         'players': players,
@@ -81,7 +113,17 @@ class WorldTotals {
 
 /// A player's place in the world, as shown to that player.
 class Standing {
-  const Standing({this.best = 0, this.rank, this.runs = 0, this.totalMeters = 0, this.weekBest = 0, this.weekRank});
+  const Standing({
+    this.best = 0,
+    this.rank,
+    this.runs = 0,
+    this.totalMeters = 0,
+    this.weekBest = 0,
+    this.weekRank,
+    this.feats = const {},
+    this.title,
+    this.streak = 0,
+  });
 
   final int best;
   final int? rank;
@@ -92,7 +134,15 @@ class Standing {
   final int weekBest;
   final int? weekRank;
 
+  /// Feats earned (ids), the chosen title (a feat id) and days in a row.
+  final Set<String> feats;
+  final String? title;
+  final int streak;
+
   Map<String, dynamic> toJson() => {
+        'feats': feats.toList()..sort(),
+        if (title != null) 'title': title,
+        'streak': streak,
         'best': best,
         'rank': rank,
         'weekBest': weekBest,
@@ -116,14 +166,28 @@ class Leaderboard {
   Map<String, dynamic> toJson() => {
         'top': [
           for (final (i, p) in top.indexed)
-            {'rank': i + 1, 'username': p.username, 'guest': p.guest, 'best': p.best, 'runs': p.runs},
+            {
+              'rank': i + 1,
+              'username': p.username,
+              'guest': p.guest,
+              'best': p.best,
+              'runs': p.runs,
+              if (p.titleText != null) 'title': p.titleText,
+            },
         ],
         'week': {
           'id': week,
           if (weekEndsAt != null) 'endsAt': weekEndsAt!.millisecondsSinceEpoch,
           'top': [
             for (final (i, p) in weekTop.indexed)
-              {'rank': i + 1, 'username': p.username, 'guest': p.guest, 'best': p.weekBest, 'runs': p.runs},
+              {
+                'rank': i + 1,
+                'username': p.username,
+                'guest': p.guest,
+                'best': p.weekBest,
+                'runs': p.runs,
+                if (p.titleText != null) 'title': p.titleText,
+              },
           ],
         },
         'stats': totals.toJson(),

@@ -2,6 +2,7 @@
 library;
 
 export 'src/careful_climber.dart';
+export 'src/feats.dart';
 export 'src/game.dart';
 export 'src/looks.dart';
 export 'src/observer.dart';

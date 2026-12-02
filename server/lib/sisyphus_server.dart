@@ -85,8 +85,9 @@ class SisyphusServer {
       carvingStore ?? CarvingStore(),
       price: config.carvePrice,
       bestOf: (uid) => scores.standingOf(uid).best,
+      onCarved: (uid) => scores.award(uid, 'carver'),
     );
-    looks = LookService(lookStore ?? LookStore());
+    looks = LookService(lookStore ?? LookStore(), featsOf: scores.featsOf);
     payDesk = PaymentDesk(
       payments ??
           (config.piApiKey.isEmpty ? null : PiPaymentsApi(apiBase: config.piApiBase, apiKey: config.piApiKey)),

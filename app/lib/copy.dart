@@ -17,6 +17,20 @@ abstract final class Copy {
   static const privacy = 'Privacy';
   static const soundOn = 'Sound: on';
 
+  // feats and titles
+  static const feats = 'Titles';
+  static const featsHint = 'Feats';
+  static const featsHeading = 'What you have done';
+  static const featsSubtitle = 'Each feat gives a title. Choose one to show beside your name.';
+  static const noTitle = 'No title';
+  static const shown = 'Shown';
+  static const show = 'Show';
+  static const signInForFeats = 'Sign in with Pi to keep feats.';
+  static String streak(int days) => days == 1 ? '1 day in a row' : '$days days in a row';
+  static String newTitle(String title) => 'New title: $title';
+  static String unlocks(String skin) => 'Unlocks the $skin skin';
+  static String unlockBy(String goal) => 'Earn it: $goal';
+
   /// Shown when a climb ends because the will ran out.
   static const gaveUpRefrains = [
     'You waited. The stone did not.',

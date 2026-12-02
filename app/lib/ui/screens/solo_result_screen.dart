@@ -68,6 +68,17 @@ class SoloResultScreen extends StatelessWidget {
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.accent)),
       const SizedBox(height: 4),
       Text(Copy.lifetime(standing.totalMeters, standing.runs), textAlign: TextAlign.center, style: TextStyles.small),
+      for (final id in result?.newFeats ?? const <String>[])
+        if (featById(id) case final feat?)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.emoji_events, size: 16, color: Palette.accent),
+              const SizedBox(width: 6),
+              Text(Copy.newTitle(feat.title),
+                  style: const TextStyle(color: Palette.accent, fontWeight: FontWeight.w700)),
+            ]),
+          ),
       if (carved)
         const Padding(
           padding: EdgeInsets.only(top: 10),

@@ -11,11 +11,10 @@ import 'presence.dart';
 
 /// The fastest anyone can honestly score: the stone's top speed, plus slack
 /// for network latency.
-int maxReachableScore(Duration elapsed) =>
-    (elapsed.inMilliseconds / 1000 * maxPointsPerSecond * 1.15 + 3).floor();
+int maxReachableScore(Duration elapsed) => (elapsed.inMilliseconds / 1000 * maxPointsPerSecond * 1.15 + 3).floor();
 
 /// A run that was closed with a plausible score.
-typedef FinishedRun = ({int score, int week, int seed});
+typedef FinishedRun = ({int score, int week, int seed, int walls});
 
 class _Run {
   _Run(this.owner, this.startedAt, this.week, this.seed) : lastSeen = startedAt;
@@ -82,7 +81,7 @@ class RunRegistry with Subject<ServerEvent> {
       throw HttpError(422, 'score is faster than the stone can roll');
     }
     if (verifyReplays) _verify(run, score, frames, inputs, elapsed);
-    return (score: score, week: run.week, seed: run.seed);
+    return (score: score, week: run.week, seed: run.seed, walls: wallsBelow(Mountain(run.seed), score));
   }
 
   void _verify(_Run run, int score, Object? frames, Object? inputs, Duration elapsed) {
