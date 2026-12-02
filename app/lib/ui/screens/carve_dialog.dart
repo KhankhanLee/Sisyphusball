@@ -14,23 +14,23 @@ Future<String?> showCarveDialog(BuildContext context, {required int height, requ
         builder: (ctx, setState) {
           final ok = controller.text.trim().isNotEmpty;
           return AlertDialog(
-            title: const Text(Copy.carveTitle),
+            title: Text(Copy.carveTitle),
             content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text(Copy.carveBody, style: TextStyle(fontSize: 13)),
+              Text(Copy.carveBody, style: TextStyle(fontSize: 13)),
               const SizedBox(height: 10),
               Text(Copy.carveAt(height), style: const TextStyle(fontWeight: FontWeight.w700, color: Palette.accent)),
               TextField(
                 controller: controller,
                 autofocus: true,
                 maxLength: maxCarvingLength,
-                decoration: const InputDecoration(hintText: Copy.carveHint),
+                decoration: InputDecoration(hintText: Copy.carveHint),
                 onChanged: (_) => setState(() {}),
                 onSubmitted: (v) => v.trim().isEmpty ? null : Navigator.pop(ctx, v.trim()),
               ),
-              const Text(Copy.carveRules, style: TextStyles.small),
+              Text(Copy.carveRules, style: TextStyles.small),
             ]),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text(Copy.carveCancel)),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(Copy.carveCancel)),
               FilledButton(
                 onPressed: ok ? () => Navigator.pop(ctx, controller.text.trim()) : null,
                 child: Text(Copy.carveFor(price)),

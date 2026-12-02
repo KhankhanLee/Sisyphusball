@@ -6,21 +6,26 @@ import 'app_services.dart';
 import 'copy.dart';
 import 'data/api_client.dart';
 import 'data/diagnostics.dart';
+import 'data/models.dart';
 import 'game/game_controller.dart';
 import 'game/game_view.dart';
 import 'models/screen_model.dart';
 import 'payments/payment.dart';
 import 'ui/screens/carve_dialog.dart';
+import 'ui/screens/feats_screen.dart';
 import 'ui/screens/guest_name_dialog.dart';
 import 'ui/screens/hall_of_fame_screen.dart';
 import 'ui/screens/nickname_dialog.dart';
 import 'ui/screens/shop_screen.dart';
+import 'ui/screens/story_list_screen.dart';
+import 'ui/screens/story_screen.dart';
 import 'ui/screens/huds.dart';
 import 'ui/screens/solo_result_screen.dart';
 import 'ui/screens/title_screen.dart';
 import 'ui/screens/versus_result_screen.dart';
 import 'ui/theme.dart';
 import 'ui/widgets/hint_banner.dart';
+import 'ui/widgets/portrait.dart';
 
 final diagnostics = Diagnostics();
 
@@ -153,6 +158,18 @@ class _GameShellState extends State<GameShell> {
     });
   }
 
+  /// Sisyphe's portrait in the skin she wears, or her first one.
+  String get _sisypheSkin => s.looks.look.characterId == 'her' ? s.looks.look.skinId : 'her-exile';
+
+  Future<void> _chooseTitle(String? featId) async {
+    try {
+      final res = await s.api.post('/api/me/title', {'feat': featId});
+      s.player.updateStanding(Standing.fromJson(res['standing'] as Map<String, dynamic>));
+    } on ApiException catch (e) {
+      _toast(e.message);
+    }
+  }
+
   void _toast(String message) {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
@@ -169,7 +186,8 @@ class _GameShellState extends State<GameShell> {
         GameView(game: s.game, overlay: s.overlay),
         ListenableBuilder(
           listenable:
-              Listenable.merge([s.screens, s.player, s.leaderboard, s.presence, s.carvings, s.looks, s.sprites, s.sfx]),
+              Listenable.merge(
+                  [s.screens, s.player, s.leaderboard, s.presence, s.carvings, s.looks, s.sprites, s.sfx, s.story, s.language]),
           builder: (context, _) => _screen(),
         ),
       ]),
@@ -186,8 +204,12 @@ class _GameShellState extends State<GameShell> {
             onOpenPage: _openPage,
             onChangeNickname: _editNickname,
             onShop: s.screens.openShop,
+            onFeats: s.screens.openFeats,
+            onStory: s.story.chapters.isEmpty ? null : s.screens.openStoryList,
+            storyHint: Copy.storyHint(s.story.unread(s.player.standing).length),
             muted: s.sfx.muted,
             onToggleSound: s.sfx.toggleMuted,
+            onToggleLanguage: s.language.toggle,
           ),
         Screen.solo => Stack(fit: StackFit.expand, children: [
             SoloHud(game: s.game, player: s.player, presence: s.presence),
@@ -207,6 +229,8 @@ class _GameShellState extends State<GameShell> {
             carving: s.screens.carving,
             carved: s.screens.carved,
             onCarve: _carve,
+            newChapter: s.story.unread(s.player.standing).firstOrNull?.title,
+            onReadChapter: () => s.screens.openChapter(s.story.unread(s.player.standing).first.id),
           ),
         Screen.versusResult => VersusResultScreen(
             scores: s.screens.lastScores,
@@ -219,6 +243,31 @@ class _GameShellState extends State<GameShell> {
             signedIn: s.player.signedIn,
             onWear: _wear,
             onBuy: _buy,
+            onBack: s.screens.showTitle,
+          ),
+        Screen.storyList => StoryListScreen(
+            library: s.story,
+            standing: s.player.standing,
+            onRead: (c) => s.screens.openChapter(c.id),
+            onBack: s.screens.showTitle,
+          ),
+        Screen.story => switch (s.story.byId(s.screens.chapterId ?? '')) {
+            final chapter? => StoryScreen(
+                key: ValueKey(chapter.id),
+                chapter: chapter,
+                library: s.story,
+                fallbackPortraits: {'sisyphe': portraitAsset(_sisypheSkin)},
+                onDone: () {
+                  s.story.markRead(chapter);
+                  s.screens.closeChapter();
+                },
+              ),
+            null => const SizedBox.shrink(),
+          },
+        Screen.feats => FeatsScreen(
+            standing: s.player.standing,
+            signedIn: s.player.signedIn && s.player.player?.guest == false,
+            onChoose: _chooseTitle,
             onBack: s.screens.showTitle,
           ),
         Screen.hallOfFame => HallOfFameScreen(

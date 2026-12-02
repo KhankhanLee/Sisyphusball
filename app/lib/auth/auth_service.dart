@@ -28,7 +28,7 @@ class AuthService with Subject<AppEvent> {
         ));
         return;
       }
-      notify(const SignInFailed(Copy.openInPiBrowser));
+      notify(SignInFailed(Copy.openInPiBrowser));
     } catch (e) {
       fail('${Copy.signInFailed} $e');
     }

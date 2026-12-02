@@ -12,13 +12,16 @@ import 'carving_store.dart';
 /// A [Subject]: every new carving announces [CarvingsChanged]. Carvings
 /// never touch scores.
 class CarvingService with Subject<ServerEvent> implements Purchasable {
-  CarvingService(this._store, {required this.price, required this.bestOf});
+  CarvingService(this._store, {required this.price, required this.bestOf, this.onCarved});
 
   final CarvingStore _store;
   final double price;
 
   /// The player's best height; a carving may not sit above it.
   final int Function(String uid) bestOf;
+
+  /// Called with the carver's uid once words are carved.
+  final void Function(String uid)? onCarved;
 
   List<Carving> get carvings => _store.all;
 
@@ -49,6 +52,7 @@ class CarvingService with Subject<ServerEvent> implements Purchasable {
       at: DateTime.now().millisecondsSinceEpoch,
     );
     await _store.add(carving);
+    onCarved?.call(who.uid);
     notify(CarvingsChanged(carvings));
     return {'carving': carving.toPublicJson()};
   }

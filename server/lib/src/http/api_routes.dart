@@ -31,6 +31,7 @@ import 'middleware.dart';
 ///   POST /api/me/nickname          (bearer) {nickname}         (NICKNAMES)
 ///   GET  /api/me/look              (bearer) → {look, owned}    characters & skins
 ///   POST /api/me/look              (bearer) {character, skin} → {look, owned}
+///   POST /api/me/title             (bearer) {feat | null} → {standing}   title beside the name
 ///   GET  /api/leaderboard
 ///   POST /api/runs                 (bearer) {seed} → {runId, seed, week}
 ///   POST /api/runs/{id}/progress   (bearer) {height, x}
@@ -79,6 +80,7 @@ class ApiRoutes {
     ..post('/api/me/nickname', _setNickname)
     ..get('/api/me/look', _look)
     ..post('/api/me/look', _equip)
+    ..post('/api/me/title', _chooseTitle)
     ..get('/api/leaderboard', _leaderboard)
     ..post('/api/runs', _startRun)
     ..post('/api/runs/<id>/progress', _progress)
@@ -122,6 +124,12 @@ class ApiRoutes {
     auth.rename(who.uid, name);
     scores.rename(who.uid, name);
     return jsonResponse(_userAndStanding(auth.requireSession(req.headers['authorization'])));
+  }
+
+  Future<Response> _chooseTitle(Request req) async {
+    final who = auth.requireSession(req.headers['authorization']);
+    final standing = scores.chooseTitle(who.uid, (await readJson(req))['feat']);
+    return jsonResponse({'standing': standing.toJson()});
   }
 
   Response _look(Request req) => jsonResponse(looks.stateOf(auth.requireSession(req.headers['authorization']).uid));
@@ -176,9 +184,10 @@ class ApiRoutes {
     final who = auth.requireSession(req.headers['authorization']);
     final body = await readJson(req, maxBytes: 2 * 1024 * 1024); // an hour's inputs at most
     final run = runs.finish(id, who, body['score'], frames: body['frames'], inputs: body['inputs']);
-    final result = scores.record(who, run.score, week: run.week);
+    final result = scores.record(who, run.score, week: run.week, walls: run.walls);
     return jsonResponse({
       'score': run.score,
+      'newFeats': result.newFeats,
       'isBest': result.isBest,
       'standing': result.standing.toJson(),
       'stats': scores.leaderboard().totals.toJson(),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sisyphus_core/sisyphus_core.dart' show featById;
 
 import '../../copy.dart';
 import '../../models/leaderboard_model.dart';
@@ -17,15 +18,24 @@ class TitleScreen extends StatelessWidget {
     required this.onHallOfFame,
     required this.onOpenPage,
     this.onShop,
+    this.onFeats,
+    this.onStory,
+    this.storyHint,
     this.onChangeNickname,
     this.muted,
     this.onToggleSound,
+    this.onToggleLanguage,
   });
 
   final PlayerModel player;
   final LeaderboardModel leaderboard;
   final VoidCallback onSolo, onVersus, onHallOfFame;
   final VoidCallback? onShop;
+  final VoidCallback? onFeats;
+
+  /// Shown when there are chapters to read.
+  final VoidCallback? onStory;
+  final String? storyHint;
 
   /// Opens a server page such as `privacy` or `terms`.
   final void Function(String path) onOpenPage;
@@ -36,12 +46,19 @@ class TitleScreen extends StatelessWidget {
   /// Sound setting, shown in the footer when [onToggleSound] is given.
   final bool? muted;
   final VoidCallback? onToggleSound;
+  final VoidCallback? onToggleLanguage;
 
   String get _whoAmI => switch (player.status) {
         SignInStatus.pending => Copy.checkingAccount,
         SignInStatus.failed => player.failure ?? Copy.signInFailed,
         SignInStatus.signedIn =>
-          Copy.playerLine(player.username, player.player!.guest, player.tier.name, player.standing.best),
+          Copy.playerLine(player.username, player.player!.guest, _titleOrTier, player.standing.best),
+      };
+
+  /// The chosen title, or else the tier.
+  String get _titleOrTier => switch (player.standing.title) {
+        final id? when featById(id) != null => Copy.featTitle(featById(id)!),
+        _ => Copy.tierName(player.tier),
       };
 
   @override
@@ -52,7 +69,7 @@ class TitleScreen extends StatelessWidget {
         TextSpan(text: 'ball', style: TextStyle(fontWeight: FontWeight.w300, color: Palette.stone)),
       ])),
       const SizedBox(height: 6),
-      const Text(Copy.tagline, style: TextStyles.muted),
+      Text(Copy.tagline, style: TextStyles.muted),
       const SizedBox(height: 16),
       Text(_whoAmI, textAlign: TextAlign.center, style: TextStyles.body),
       if (onChangeNickname != null && player.nicknames && player.isPi)
@@ -62,9 +79,14 @@ class TitleScreen extends StatelessWidget {
       GameButton(Copy.playSolo, hint: Copy.playSoloHint, primary: true, onPressed: player.signedIn ? onSolo : null),
       GameButton(Copy.playVersus, hint: Copy.playVersusHint, onPressed: onVersus),
       GameButton(Copy.hallOfFame, onPressed: onHallOfFame),
+      if (onStory != null) GameButton(Copy.story, hint: storyHint, onPressed: onStory),
+      if (onFeats != null)
+        GameButton(Copy.feats,
+            hint: player.standing.streak > 0 ? Copy.streak(player.standing.streak) : Copy.featsHint,
+            onPressed: onFeats),
       if (onShop != null) GameButton(Copy.shop, hint: Copy.shopHint, onPressed: player.signedIn ? onShop : null),
       const SizedBox(height: 18),
-      const Text(Copy.howTo, textAlign: TextAlign.center, style: TextStyles.small),
+      Text(Copy.howTo, textAlign: TextAlign.center, style: TextStyles.small),
       if (stats.totalRuns > 0) ...[
         const SizedBox(height: 8),
         Text(
@@ -83,6 +105,7 @@ class TitleScreen extends StatelessWidget {
           _FooterLink(muted == true ? Copy.soundOff : Copy.soundOn, onToggleSound!),
         ],
       ]),
+      if (onToggleLanguage != null) _FooterLink(Copy.languageLink, onToggleLanguage!),
     ]);
   }
 }

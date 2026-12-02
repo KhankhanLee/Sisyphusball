@@ -1,157 +1,302 @@
+import 'package:sisyphus_core/sisyphus_core.dart' hide refrains;
+import 'package:sisyphus_core/sisyphus_core.dart' as core show refrains;
+
 import 'models/tutorial_model.dart';
 
-/// Every user-facing sentence, in one place.
+/// The languages the game is written in.
+enum Lang { en, ko }
+
+/// Every user-facing sentence, in one place, in English and Korean.
+///
+/// [lang] is set by the language setting; widgets read these getters while
+/// building, so a language change only needs a rebuild.
 abstract final class Copy {
+  static Lang lang = Lang.en;
+
+  static bool get _ko => lang == Lang.ko;
+  static String _t(String en, String ko) => _ko ? ko : en;
+
+  // language
+  static String get languageLink => _t('Language: English', '언어: 한국어');
+
   // title
   static const appName = 'Sisyphusball';
-  static const tagline = 'There is no summit. Push anyway.';
-  static const checkingAccount = 'Checking your Pi account…';
-  static const signInFailed = 'Could not sign in.';
-  static const openInPiBrowser = 'Please open this game in the Pi Browser.';
-  static const guest = 'Guest';
-  static const playSolo = 'Push Alone';
-  static const playSoloHint = 'Ranked';
-  static const playVersus = 'Push Together';
-  static const playVersusHint = '2P · one device';
-  static const hallOfFame = 'Hall of Fame';
-  static const privacy = 'Privacy';
-  static const soundOn = 'Sound: on';
+  static String get tagline => _t('There is no summit. Push anyway.', '정상은 없다. 그래도 민다.');
+  static String get checkingAccount => _t('Checking your Pi account…', 'Pi 계정을 확인하는 중…');
+  static String get signInFailed => _t('Could not sign in.', '로그인하지 못했어요.');
+  static String get openInPiBrowser => _t('Please open this game in the Pi Browser.', 'Pi Browser에서 열어 주세요.');
+  static String get guest => _t('Guest', '게스트');
+  static String get playSolo => _t('Push Alone', '혼자 밀기');
+  static String get playSoloHint => _t('Ranked', '랭킹');
+  static String get playVersus => _t('Push Together', '함께 밀기');
+  static String get playVersusHint => _t('2P · one device', '2인 · 한 기기');
+  static String get hallOfFame => _t('Hall of Fame', '명예의 전당');
+  static String get privacy => _t('Privacy', '개인정보');
+  static String get soundOn => _t('Sound: on', '소리: 켬');
+  static String get soundOff => _t('Sound: off', '소리: 끔');
+  static String get terms => _t('Terms', '약관');
+  static String get howTo => _t(
+      'Hold to push the stone up. Let go and it rolls back down.\n'
+          'Slide left or right while holding to steer around the rocks.\n'
+          'Waiting wears down your will. Only new height restores it.\n'
+          'Touch a sweeping rock and it tumbles all the way to the bottom.\n'
+          '1 m = 1 point.',
+      '꾹 누르면 돌을 밀어 올리고, 손을 떼면 굴러 내려가요.\n'
+          '누른 채로 좌우로 밀면 바위를 피해 조종할 수 있어요.\n'
+          '기다리면 의지가 닳아요. 새로운 높이만이 의지를 되살려요.\n'
+          '쓸고 가는 바위에 닿으면 돌은 맨 아래까지 굴러가요.\n'
+          '1m = 1점.');
+
+  // story
+  static String get story => _t('Story', '스토리');
+  static String get storySubtitle => _t('Chapters open as you climb.', '오를수록 장이 열려요.');
+  static String get lockedChapter => _t('Not yet', '아직');
+  static String get newChapter => _t('New', '새 장');
+  static String get skip => _t('Skip  »', '건너뛰기  »');
+  static String storyHint(int unread) => unread > 0 ? _t('$unread new', '새 장 $unread개') : _t('Chapters', '장 목록');
+  static String readChapter(String title) => _t('New chapter: $title', '새 장: $title');
+  static String unlockRule({String? start, int? runs, int? best, String? feat}) {
+    if (runs != null) return runs == 1 ? _t('Finish a climb', '등반을 한 번 마치면') : _t('Finish $runs climbs', '등반을 $runs번 마치면');
+    if (best != null) return _t('Reach ${best}m (${tierName(tierFor(best))})', '${best}m에 닿으면 (${tierName(tierFor(best))})');
+    if (feat != null) {
+      final title = featById(feat) == null ? feat : featTitle(featById(feat)!);
+      return _t('Earn the title “$title”', '“$title” 칭호를 얻으면');
+    }
+    return _t('Open from the start', '처음부터 열림');
+  }
+
+  // feats and titles
+  static String get feats => _t('Titles', '칭호');
+  static String get featsHint => _t('Feats', '업적');
+  static String get featsHeading => _t('What you have done', '지금까지 해낸 것');
+  static String get featsSubtitle =>
+      _t('Each feat gives a title. Choose one to show beside your name.', '업적마다 칭호를 하나씩 줘요. 이름 옆에 달 칭호를 고르세요.');
+  static String get noTitle => _t('No title', '칭호 없이');
+  static String get shown => _t('Shown', '표시 중');
+  static String get show => _t('Show', '달기');
+  static String get signInForFeats => _t('Sign in with Pi to keep feats.', '업적을 남기려면 Pi로 로그인하세요.');
+  static String streak(int days) => _t(days == 1 ? '1 day in a row' : '$days days in a row', '$days일 연속');
+  static String newTitle(String title) => _t('New title: $title', '새 칭호: $title');
+  static String unlocks(String skin) => _t('Unlocks the $skin skin', '$skin 스킨 해금');
+  static String unlockBy(String goal) => _t('Earn it: $goal', '얻는 법: $goal');
+
+  static String featTitle(Feat f) => _ko ? (_featKo[f.id]?.$1 ?? f.title) : f.title;
+  static String featGoal(Feat f) => _ko ? (_featKo[f.id]?.$2 ?? f.goal) : f.goal;
+  static const _featKo = {
+    'first-climb': ('조약돌 미는 이', '첫 등반을 마치세요.'),
+    'wall': ('벽을 넘은 자', '벽의 틈을 통과하세요 (벽은 60m부터).'),
+    'hundred': ('백 미터의 사람', '한 번에 100m에 닿으세요.'),
+    'two-hundred': ('구름 위로', '한 번에 200m에 닿으세요.'),
+    'total-1000': ('끈질긴 자', '누적 1,000m를 미세요.'),
+    'total-10000': ('산에 닳은 자', '누적 10,000m를 미세요.'),
+    'streak-3': ('돌아오는 자', '3일 연속으로 오르세요.'),
+    'streak-7': ('매일 새벽 다시', '7일 연속으로 오르세요.'),
+    'carver': ('새기는 자', '산에 글을 새기세요.'),
+    'podium': ('이번 주의 사람', '한 주를 3위 안에서 마치세요.'),
+  };
+
+  // tiers (grand titles for a height)
+  static String tierName(Tier t) => _ko ? (_tierKo[t.min]?.$1 ?? t.name) : t.name;
+  static String tierMotto(Tier t) => _ko ? (_tierKo[t.min]?.$2 ?? t.motto) : t.motto;
+  static const _tierKo = {
+    0: ('바닥의 조약돌', '모든 것은 여기서 시작되고, 모든 것은 여기로 돌아온다.'),
+    10: ('비탈의 견습생', '돌의 무게를 알게 되었다.'),
+    25: ('언덕의 순례자', '길은 어디로도 이어지지 않는다. 그래도 걷는다.'),
+    50: ('산허리의 수행자', '굴러떨어질 걸 안다. 그래도 다시 손을 얹는다.'),
+    100: ('능선의 반항아', '부조리를 알고도 꺾이지 않는다.'),
+    200: ('정상을 꿈꾸는 자', '정상은 보이지 않는다. 그래서 계속 오른다.'),
+    400: ('신들의 골칫거리', '형벌이 더는 형벌 노릇을 하지 못한다.'),
+    800: ('행복한 시시포스', '산정을 향한 투쟁 그 자체가 인간의 마음을 채우기에 충분하다.'),
+  };
+
+  // characters and skins
+  static String characterName(Character c) => _ko ? (c.id == 'her' ? '시시페' : '시시포스') : c.name;
+  static String skinName(Skin s) => _ko ? (_skinKo[s.id]?.$1 ?? s.name) : s.name;
+  static String skinBlurb(Skin s) => _ko ? (_skinKo[s.id]?.$2 ?? s.blurb) : s.blurb;
+  static const _skinKo = {
+    'him-exile': ('유배', '형을 선고받을 때 입은 튜닉.'),
+    'him-marble': ('대리석', '그를 보낸 신들처럼 깎였다.'),
+    'him-ember': ('잉걸불', '타르타로스의 열기가 아직 남아 있다.'),
+    'him-dust': ('먼지', '천 미터가 그에게 스며들었다.'),
+    'him-night': ('밤', '일곱 번의 새벽, 같은 돌.'),
+    'him-laurel': ('월계관', '한 주 동안의 왕관. 돌은 눈치채지 못했다.'),
+    'her-exile': ('유배', '유배될 때 입은 옷.'),
+    'her-starlight': ('별빛', '없는 정상을 위해 차려입었다.'),
+    'her-lilac': ('라일락', '짧은 유예. 오래가지 않는다.'),
+    'her-herald': ('전령', '돌이 떨어지는 걸 지켜보라고 신들이 보냈다.'),
+    'her-envoy': ('사절', '판결을 들고 온다. 바뀌지 않았다.'),
+  };
+
+  /// Shown each time the stone rolls back down.
+  static List<String> get refrains => _ko
+      ? const [
+          '돌은 다시 바닥으로 굴러갔다.',
+          '정상은 없다. 다시 밀어라.',
+          '기록은 남고, 돌은 남지 않는다.',
+          '신들은 이것이 형벌이라 믿었다.',
+          '내려가는 길에 숨을 고르자.',
+          '1점. 그리고 또 1점. 그게 전부이고, 그걸로 충분하다.',
+          '순위는 오르고, 돌은 떨어진다.',
+          '시시포스가 행복하다고 상상해야 한다. — 알베르 카뮈',
+        ]
+      : core.refrains;
+
+  /// Shown when a climb ends because the will ran out.
+  static List<String> get gaveUpRefrains => _ko
+      ? const ['너는 기다렸고, 돌은 기다리지 않았다.', '산보다 의지가 먼저 다했다.', '손을 놓자 돌은 집으로 돌아갔다.']
+      : const [
+          'You waited. The stone did not.',
+          'Your will ran out before the mountain did.',
+          'The hands let go. The stone went home.',
+        ];
 
   static String hint(Hint hint) => switch (hint) {
-        Hint.hold => 'Hold anywhere to push the stone up',
-        Hint.steer => 'Keep holding and slide left or right to steer',
-        Hint.gate => 'A wall ahead: steer into the lit opening',
+        Hint.hold => _t('Hold anywhere to push the stone up', '아무 데나 꾹 눌러서 돌을 밀어 올리세요'),
+        Hint.steer => _t('Keep holding and slide left or right to steer', '누른 채로 좌우로 밀어서 조종하세요'),
+        Hint.gate => _t('A wall ahead: steer into the lit opening', '앞에 벽이 있어요. 빛나는 틈으로 조종하세요'),
+        Hint.will => _t('Waiting wears down your will (the ring). New height restores it',
+            '기다리면 의지(고리)가 닳아요. 새로운 높이에 닿으면 다시 차요'),
       };
-  static const soundOff = 'Sound: off';
-  static const terms = 'Terms';
-  static const howTo = 'Hold to push the stone up. Let go and it rolls back down.\n'
-      'Slide left or right while holding to steer around the rocks.\n'
-      'Touch a sweeping rock and it tumbles all the way to the bottom.\n'
-      '1 m = 1 point.';
 
   static String playerName(String name, {required bool isGuest}) => isGuest ? '$name ($guest)' : name;
 
   static String playerLine(String name, bool isGuest, String tier, int best) =>
-      '${playerName(name, isGuest: isGuest)} · $tier${best > 0 ? ' · best ${best}m' : ''}';
+      '${playerName(name, isGuest: isGuest)} · $tier${best > 0 ? _t(' · best ${best}m', ' · 최고 ${best}m') : ''}';
 
-  static String worldLine(int players, int runs, int meters) =>
+  static String worldLine(int players, int runs, int meters) => _t(
       '$players ${players == 1 ? 'person has' : 'people have'} pushed ${runs == 1 ? 'once' : '${_n(runs)} times'}, ${_n(meters)}m in all.\n'
-      'Stones at the summit right now: 0';
+          'Stones at the summit right now: 0',
+      '$players명이 ${_n(runs)}번 밀었고, 모두 합쳐 ${_n(meters)}m.\n'
+          '지금 정상에 있는 돌: 0개');
 
   // guest sign-in
-  static const guestDialogTitle = 'Play as Guest';
-  static const guestDialogBody = 'Outside the Pi Browser you play as a guest. Choose a name.';
-  static const guestNameHint = 'Your name';
-  static const guestStart = 'Start';
+  static String get guestDialogTitle => _t('Play as Guest', '게스트로 하기');
+  static String get guestDialogBody =>
+      _t('Outside the Pi Browser you play as a guest. Choose a name.', 'Pi Browser 밖에서는 게스트로 해요. 이름을 정하세요.');
+  static String get guestNameHint => _t('Your name', '이름');
+  static String get guestStart => _t('Start', '시작');
 
   // nickname
-  static const nicknameTitle = 'Choose your name';
-  static const nicknameBody = 'This is the name other Pioneers see on the mountain and in the Hall of Fame. '
-      'Your Pi username stays private.';
-  static const nicknameHint = 'Nickname';
-  static const nicknameRules = '2–16 letters, numbers, spaces, _ or -.';
-  static const nicknameSave = 'Save';
-  static const nicknameCancel = 'Cancel';
-  static const changeNickname = 'Change name';
+  static String get nicknameTitle => _t('Choose your name', '이름을 정하세요');
+  static String get nicknameBody => _t(
+      'This is the name other Pioneers see on the mountain and in the Hall of Fame. Your Pi username stays private.',
+      '다른 Pioneer들이 산과 명예의 전당에서 보게 될 이름이에요. Pi 사용자 이름은 공개되지 않아요.');
+  static String get nicknameHint => _t('Nickname', '닉네임');
+  static String get nicknameRules => _t('2–16 letters, numbers, spaces, _ or -.', '2~16자. 글자, 숫자, 공백, _ 또는 -.');
+  static String get nicknameSave => _t('Save', '저장');
+  static String get nicknameCancel => _t('Cancel', '취소');
+  static String get changeNickname => _t('Change name', '이름 바꾸기');
 
   // shop
-  static const shop = 'Shop';
-  static const shopHint = 'Looks';
-  static const shopTitle = 'Who pushes the stone?';
-  static const shopSubtitle = 'Looks change nothing about the climb. The stone falls the same.';
-  static const shopClosed = 'Pi payments are not open here yet. Free looks can still be worn.';
-  static const free = 'Free';
-  static const wear = 'Wear';
-  static const wearing = 'Wearing';
-  static const bought = 'Yours now. It falls the same.';
-  static const buyCancelled = 'Nothing was bought. No Pi was spent.';
-  static const buyFailed = 'Could not buy. If Pi was spent, it will be finished at your next sign-in.';
+  static String get shop => _t('Shop', '상점');
+  static String get shopHint => _t('Looks', '모습');
+  static String get shopTitle => _t('Who pushes the stone?', '누가 돌을 밀까?');
+  static String get shopSubtitle =>
+      _t('Looks change nothing about the climb. The stone falls the same.', '모습은 등반에 아무 영향도 없어요. 돌은 똑같이 떨어져요.');
+  static String get shopClosed => _t('Pi payments are not open here yet. Free looks can still be worn.',
+      '여기서는 아직 Pi 결제를 받지 않아요. 무료 모습은 입을 수 있어요.');
+  static String get free => _t('Free', '무료');
+  static String get wear => _t('Wear', '입기');
+  static String get wearing => _t('Wearing', '입는 중');
+  static String get bought => _t('Yours now. It falls the same.', '이제 당신 거예요. 떨어지는 건 똑같아요.');
+  static String get buyCancelled => _t('Nothing was bought. No Pi was spent.', '아무것도 사지 않았어요. Pi도 쓰지 않았어요.');
+  static String get buyFailed => _t('Could not buy. If Pi was spent, it will be finished at your next sign-in.',
+      '사지 못했어요. Pi가 나갔다면 다음 로그인 때 마무리돼요.');
 
   static String buyFor(double price) => _pi(price);
 
   // in-game
-  static String hudLine(String tier, int best) => '$tier · best ${best}m';
+  static String hudLine(String tier, int best) => _t('$tier · best ${best}m', '$tier · 최고 ${best}m');
 
-  static String liveCount(int n) => n == 1 ? '1 person is pushing right now' : '$n people are pushing right now';
+  static String liveCount(int n) =>
+      _t(n == 1 ? '1 person is pushing right now' : '$n people are pushing right now', '지금 $n명이 밀고 있어요');
 
   // after a solo climb
-  static const recording = 'Carving your record…';
-  static const newBest = 'A new best. The stone is still at the bottom.';
-  static const notRecorded = 'Not recorded — the server could not be reached.';
-  static const noMoreTiers = 'No title left to earn. The stone is at the bottom all the same.';
-  static const pushAgain = 'Push Again';
-  static const home = 'Home';
+  static String get recording => _t('Carving your record…', '기록을 새기는 중…');
+  static String get newBest => _t('A new best. The stone is still at the bottom.', '최고 기록. 돌은 여전히 바닥에 있다.');
+  static String get notRecorded => _t('Not recorded — the server could not be reached.', '기록되지 않았어요. 서버에 닿지 못했어요.');
+  static String get noMoreTiers =>
+      _t('No title left to earn. The stone is at the bottom all the same.', '더 얻을 이름이 없어요. 그래도 돌은 바닥에 있어요.');
+  static String get pushAgain => _t('Push Again', '다시 밀기');
+  static String get home => _t('Home', '처음으로');
 
-  static String bestSoFar(int best) => 'Your best: ${best}m';
+  static String bestSoFar(int best) => _t('Your best: ${best}m', '최고 기록: ${best}m');
 
-  static String recordFailed(Object error) => 'Not recorded: $error';
+  static String recordFailed(Object error) => _t('Not recorded: $error', '기록되지 않음: $error');
 
-  static String nextTier(String name, int meters) => '${meters}m to “$name”';
+  static String nextTier(String name, int meters) => _t('${meters}m to “$name”', '“$name”까지 ${meters}m');
 
-  static String rank(int rank, int players) => 'Rank $rank of $players';
+  static String rank(int rank, int players) => _t('Rank $rank of $players', '$players명 중 $rank위');
 
-  static String lifetime(int meters, int runs) =>
+  static String lifetime(int meters, int runs) => _t(
       'You have pushed ${_n(meters)}m over $runs ${runs == 1 ? 'climb' : 'climbs'}.\n'
-      'Every one of those stones is at the bottom.';
+          'Every one of those stones is at the bottom.',
+      '$runs번의 등반으로 ${_n(meters)}m를 밀었어요.\n'
+          '그 돌들은 모두 바닥에 있어요.');
 
   // carve the mountain (Pi payments)
-  static const carve = 'Carve the Mountain';
-  static const carveTitle = 'Carve the Mountain';
-  static const carveBody = 'Your stone has already rolled back. Your words will stay here, '
-      'for every Pioneer who climbs past.';
-  static const carveHint = 'A few words for the mountain';
-  static const carveRules = 'Up to 40 characters. No links. It never changes your score.';
-  static const carveCancel = 'Not now';
-  static const carving = 'Waiting for your Pi wallet…';
-  static const carved = 'Carved. The stone fell; the words stay.';
-  static const carveCancelled = 'Nothing was carved. No Pi was spent.';
-  static const carveFailed = 'Could not carve. If Pi was spent, it will be finished at your next sign-in.';
-  static const carvedHere = 'Your words are on the mountain.';
+  static String get carve => _t('Carve the Mountain', '산에 새기기');
+  static String get carveTitle => carve;
+  static String get carveBody => _t(
+      'Your stone has already rolled back. Your words will stay here, for every Pioneer who climbs past.',
+      '돌은 이미 굴러 내려갔어요. 당신의 말은 여기 남아, 지나가는 모든 Pioneer가 보게 돼요.');
+  static String get carveHint => _t('A few words for the mountain', '산에 남길 몇 마디');
+  static String get carveRules =>
+      _t('Up to 40 characters. No links. It never changes your score.', '40자까지. 링크는 안 돼요. 점수는 바뀌지 않아요.');
+  static String get carveCancel => _t('Not now', '나중에');
+  static String get carving => _t('Waiting for your Pi wallet…', 'Pi 지갑을 기다리는 중…');
+  static String get carved => _t('Carved. The stone fell; the words stay.', '새겼어요. 돌은 떨어졌지만 말은 남아요.');
+  static String get carveCancelled => _t('Nothing was carved. No Pi was spent.', '아무것도 새기지 않았어요. Pi도 쓰지 않았어요.');
+  static String get carveFailed => _t('Could not carve. If Pi was spent, it will be finished at your next sign-in.',
+      '새기지 못했어요. Pi가 나갔다면 다음 로그인 때 마무리돼요.');
+  static String get carvedHere => _t('Your words are on the mountain.', '당신의 말이 산에 있어요.');
 
-  static String carveHintLine(double price) => '${_pi(price)} · words that stay';
+  static String carveHintLine(double price) => _t('${_pi(price)} · words that stay', '${_pi(price)} · 남는 말');
 
-  static String carveAt(int height) => 'At ${height}m';
+  static String carveAt(int height) => _t('At ${height}m', '${height}m 지점');
 
-  static String carveFor(double price) => 'Carve for ${_pi(price)}';
+  static String carveFor(double price) => _t('Carve for ${_pi(price)}', '${_pi(price)}로 새기기');
 
   static String _pi(double price) => '${price == price.roundToDouble() ? price.toInt() : price}π';
 
   // after a 2P round
-  static const versusRefrain = 'Both stones have rolled back to the bottom.';
-  static const versusDraw = 'A draw. Both at the bottom.';
-  static const versusCoda = 'And both will push again.';
-  static const pushTogetherAgain = 'Push Together Again';
+  static String get versusRefrain => _t('Both stones have rolled back to the bottom.', '두 돌 모두 바닥으로 굴러갔다.');
+  static String get versusDraw => _t('A draw. Both at the bottom.', '무승부. 둘 다 바닥에.');
+  static String get versusCoda => _t('And both will push again.', '그리고 둘 다 다시 밀 것이다.');
+  static String get pushTogetherAgain => _t('Push Together Again', '다시 함께 밀기');
 
-  static String versusWinner(int player) => 'P$player pushed higher.';
+  static String versusWinner(int player) => _t('P$player pushed higher.', 'P$player이(가) 더 높이 밀었어요.');
 
   static String versusScores(int a, int b) => 'P1 ${a}m · P2 ${b}m';
 
   // hall of fame
-  static const boardSubtitle = 'Updated live. Every stone is at the bottom.';
-  static const thisWeek = 'This week';
-  static const allTime = 'All time';
-  static const emptyWeek = 'No one has climbed this week\'s mountain yet.';
+  static String get boardSubtitle => _t('Updated live. Every stone is at the bottom.', '실시간으로 바뀌어요. 모든 돌은 바닥에 있어요.');
+  static String get thisWeek => _t('This week', '이번 주');
+  static String get allTime => _t('All time', '전체');
+  static String get emptyWeek => _t('No one has climbed this week\'s mountain yet.', '이번 주 산에는 아직 아무도 오르지 않았어요.');
 
   /// How long this week's mountain has left.
   static String newMountainIn(Duration left) {
-    if (left.inDays >= 1) return 'A new mountain in ${left.inDays}d ${left.inHours % 24}h';
-    if (left.inHours >= 1) return 'A new mountain in ${left.inHours}h ${left.inMinutes % 60}m';
-    return 'A new mountain in ${left.inMinutes.clamp(1, 59)}m';
+    final d = left.inDays, h = left.inHours % 24, m = left.inMinutes % 60;
+    if (d >= 1) return _t('A new mountain in ${d}d ${h}h', '새 산까지 $d일 $h시간');
+    if (left.inHours >= 1) return _t('A new mountain in ${left.inHours}h ${m}m', '새 산까지 ${left.inHours}시간 $m분');
+    final mins = left.inMinutes.clamp(1, 59);
+    return _t('A new mountain in ${mins}m', '새 산까지 $mins분');
   }
 
-  static String weekRank(int rank, int best) => 'This week\'s mountain: #$rank with ${best}m';
-  static const statPlayers = 'Sisyphi';
-  static const statMeters = 'Pushed together';
-  static const statSummit = 'At the summit';
-  static const emptyBoard = 'No one has pushed the stone yet.';
-  static const pushingNow = 'Pushing right now';
-  static const nobodyPushing = 'No one right now. The mountain is quiet.';
-  static const back = 'Back';
+  static String weekRank(int rank, int best) => _t('This week\'s mountain: #$rank with ${best}m', '이번 주 산: ${best}m로 $rank위');
+  static String get statPlayers => _t('Sisyphi', '시시포스들');
+  static String get statMeters => _t('Pushed together', '함께 민 거리');
+  static String get statSummit => _t('At the summit', '정상의 돌');
+  static String get emptyBoard => _t('No one has pushed the stone yet.', '아직 아무도 돌을 밀지 않았어요.');
+  static String get pushingNow => _t('Pushing right now', '지금 미는 중');
+  static String get nobodyPushing => _t('No one right now. The mountain is quiet.', '지금은 아무도 없어요. 산이 조용해요.');
+  static String get back => _t('Back', '뒤로');
 
-  static String timesPushed(int n) => n == 1 ? 'pushed once' : 'pushed $n times';
+  static String timesPushed(int n) => _t(n == 1 ? 'pushed once' : 'pushed $n times', '$n번 밀었음');
 
   // markers drawn on the mountain
-  static String myBestMarker(int best) => 'My best ${best}m';
+  static String myBestMarker(int best) => _t('My best ${best}m', '내 최고 ${best}m');
 
   static String leaderMarker(String name) => '#1 $name';
 
@@ -170,3 +315,4 @@ abstract final class Copy {
 
   static String count(int value) => _n(value);
 }
+

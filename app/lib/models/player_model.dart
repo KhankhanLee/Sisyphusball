@@ -30,6 +30,12 @@ class PlayerModel extends ChangeNotifier implements Observer<AppEvent> {
   String get username => player?.username ?? '';
   Tier get tier => tierFor(standing.best);
 
+  /// Takes a standing the server sent outside a climb (a title chosen).
+  void updateStanding(Standing standing) {
+    this.standing = standing;
+    notifyListeners();
+  }
+
   @override
   void onEvent(AppEvent event) {
     switch (event) {

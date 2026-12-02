@@ -81,6 +81,7 @@ class RunReporter with Subject<AppEvent> implements Observer<AppEvent> {
       return RunResult(
         score: score,
         isBest: res['isBest'] as bool? ?? false,
+        newFeats: [for (final f in res['newFeats'] as List? ?? const []) f as String],
         standing: Standing.fromJson(res['standing'] as Map<String, dynamic>),
         stats: WorldStats.fromJson(res['stats'] as Map<String, dynamic>),
       );

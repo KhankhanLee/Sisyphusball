@@ -51,5 +51,6 @@ class HintBanner extends StatelessWidget {
     Hint.hold: Icons.touch_app,
     Hint.steer: Icons.swap_horiz,
     Hint.gate: Icons.door_sliding_outlined,
+    Hint.will: Icons.favorite_border,
   };
 }

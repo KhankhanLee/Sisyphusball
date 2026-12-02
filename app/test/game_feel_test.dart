@@ -6,7 +6,9 @@ import 'package:sisyphusball/audio/sfx.dart';
 import 'package:sisyphusball/audio/tones.dart';
 import 'package:sisyphusball/data/models.dart';
 import 'package:sisyphusball/events.dart';
+import 'package:sisyphusball/copy.dart';
 import 'package:sisyphusball/game/game_controller.dart';
+import 'package:sisyphusball/models/screen_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeTones implements Tones {
@@ -112,5 +114,34 @@ void main() {
     final again = replay(Mountain(game.seed), frames: log.frames, inputs: log.changes);
     expect(again.score, run.scores.single);
     expect(again.state, ClimbState.over);
+  });
+
+  test('waiting until the will runs out ends the climb gently, with its own words', () {
+    final game = GameController(random: Random(3));
+    final events = <AppEvent>[];
+    final screens = ScreenModel(random: Random(1));
+    game
+      ..attach(CallbackObserver(events.add))
+      ..attach(screens)
+      ..start(GameMode.solo)
+      ..setPushing(0, true);
+    for (var i = 0; i < 60; i++) {
+      game.tick(1 / 60); // up a few meters, below the first rock
+    }
+    game.setPushing(0, false);
+    for (var i = 0; i < 60 * 40 && events.whereType<RunEnded>().isEmpty; i++) {
+      game.tick(1 / 60);
+    }
+    final crash = events.whereType<StoneCrashed>().single;
+    expect(crash.gaveUp, isTrue);
+    expect(events.whereType<RunEnded>().single.gaveUp, [true]);
+    expect(Copy.gaveUpRefrains, contains(screens.refrain));
+    expect(game.lanes.single.shake, lessThan(0.5), reason: 'a gentler fall than a crash');
+  });
+
+  test('Sfx sighs instead of crunching when the will runs out', () {
+    final tones = _FakeTones();
+    Sfx(tones: tones, haptics: false).onEvent(const StoneCrashed(0, 4, gaveUp: true));
+    expect(tones.played, [440, 330]);
   });
 }

@@ -122,7 +122,12 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
     if (playing && lanes.every((l) => l.climber.state == ClimbState.over)) {
       final ended = mode;
       mode = GameMode.idle;
-      notify(RunEnded(ended, [for (final l in lanes) l.climber.score], [for (final l in lanes) l.log]));
+      notify(RunEnded(
+        ended,
+        [for (final l in lanes) l.climber.score],
+        [for (final l in lanes) l.log],
+        [for (final l in lanes) l.climber.gaveUp],
+      ));
     }
     notifyListeners();
   }
@@ -147,6 +152,10 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
         _crashEffects(lane);
         notify(StoneCrashed(i, c.score));
       }
+      if (ev.gaveUp) {
+        _crashEffects(lane, strength: 0.35);
+        notify(StoneCrashed(i, c.score, gaveUp: true));
+      }
     }
   }
 
@@ -164,10 +173,10 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
     lane.cameraY += (c.y - lane.cameraY) * min(1, dt * speed);
   }
 
-  void _crashEffects(Lane lane) {
+  void _crashEffects(Lane lane, {double strength = 1}) {
     final c = lane.climber;
-    lane.shake = 1;
-    for (var k = 0; k < 14; k++) {
+    lane.shake = strength;
+    for (var k = 0; k < 14 * strength; k++) {
       final a = pi * (0.1 + 0.8 * _random.nextDouble()); // upward fan
       final speed = 1.5 + _random.nextDouble() * 3;
       lane.dust.add(Dust(

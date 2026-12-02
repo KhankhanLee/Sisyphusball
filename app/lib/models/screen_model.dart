@@ -3,11 +3,12 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:sisyphus_core/sisyphus_core.dart';
 
+import '../copy.dart';
 import '../data/models.dart';
 import '../events.dart';
 import '../game/scene.dart';
 
-enum Screen { title, solo, versus, soloResult, versusResult, hallOfFame, shop }
+enum Screen { title, solo, versus, soloResult, versusResult, hallOfFame, shop, feats, storyList, story }
 
 /// Which screen is showing. Navigation follows the game by itself:
 /// observes GameController (a run starts or ends) and RunReporter (the
@@ -20,7 +21,7 @@ class ScreenModel extends ChangeNotifier implements Observer<AppEvent> {
   Screen _beforeHallOfFame = Screen.title;
 
   List<int> lastScores = const [0];
-  String refrain = refrains.first;
+  String refrain = '';
 
   /// The recorded result of the last solo climb; null while it is recorded.
   RunResult? lastResult;
@@ -42,9 +43,10 @@ class ScreenModel extends ChangeNotifier implements Observer<AppEvent> {
         carving = false;
         carved = false;
         screen = mode == GameMode.versus ? Screen.versus : Screen.solo;
-      case RunEnded(:final mode, :final scores):
+      case RunEnded(:final mode, :final scores, :final gaveUp):
         lastScores = scores;
-        refrain = refrains[_random.nextInt(refrains.length)];
+        final lines = mode == GameMode.solo && gaveUp.firstOrNull == true ? Copy.gaveUpRefrains : Copy.refrains;
+        refrain = lines[_random.nextInt(lines.length)];
         screen = mode == GameMode.versus ? Screen.versusResult : Screen.soloResult;
       case RunRecorded(:final result):
         lastResult = result;
@@ -64,6 +66,22 @@ class ScreenModel extends ChangeNotifier implements Observer<AppEvent> {
   void closeHallOfFame() => _go(_beforeHallOfFame);
 
   void openShop() => _go(Screen.shop);
+
+  void openFeats() => _go(Screen.feats);
+
+  void openStoryList() => _go(Screen.storyList);
+
+  /// The chapter being read, and where to go back to afterwards.
+  String? chapterId;
+  Screen _beforeStory = Screen.title;
+
+  void openChapter(String id) {
+    chapterId = id;
+    _beforeStory = screen;
+    _go(Screen.story);
+  }
+
+  void closeChapter() => _go(_beforeStory);
 
   void _go(Screen next) {
     screen = next;

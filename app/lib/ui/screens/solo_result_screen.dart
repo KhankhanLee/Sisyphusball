@@ -24,6 +24,8 @@ class SoloResultScreen extends StatelessWidget {
     this.carved = false,
     this.carving = false,
     this.onCarve,
+    this.newChapter,
+    this.onReadChapter,
   });
 
   final int score;
@@ -37,6 +39,10 @@ class SoloResultScreen extends StatelessWidget {
   final double? carvePrice;
   final bool carved, carving;
   final VoidCallback? onCarve;
+
+  /// The title of a chapter this climb opened, if any.
+  final String? newChapter;
+  final VoidCallback? onReadChapter;
 
   String get _verdict {
     final r = result;
@@ -68,14 +74,27 @@ class SoloResultScreen extends StatelessWidget {
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.accent)),
       const SizedBox(height: 4),
       Text(Copy.lifetime(standing.totalMeters, standing.runs), textAlign: TextAlign.center, style: TextStyles.small),
+      for (final id in result?.newFeats ?? const <String>[])
+        if (featById(id) case final feat?)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.emoji_events, size: 16, color: Palette.accent),
+              const SizedBox(width: 6),
+              Text(Copy.newTitle(Copy.featTitle(feat)),
+                  style: const TextStyle(color: Palette.accent, fontWeight: FontWeight.w700)),
+            ]),
+          ),
       if (carved)
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 10),
           child: Text(Copy.carvedHere, style: TextStyle(color: Palette.accent, fontStyle: FontStyle.italic)),
         )
       else if (carvePrice != null && onCarve != null && score > 0 && result != null && result!.error == null)
         GameButton(carving ? Copy.carving : Copy.carve,
             hint: carving ? null : Copy.carveHintLine(carvePrice!), onPressed: carving ? null : onCarve),
+      if (newChapter != null && onReadChapter != null)
+        GameButton(Copy.readChapter(newChapter!), hint: Copy.story, onPressed: onReadChapter),
       GameButton(Copy.pushAgain, primary: true, onPressed: onAgain),
       GameButton(Copy.hallOfFame, onPressed: onHallOfFame),
       GameButton(Copy.home, onPressed: onHome),
@@ -102,14 +121,14 @@ class _TierCard extends StatelessWidget {
         border: Border.all(color: Palette.hairline),
       ),
       child: Column(children: [
-        Text(tier.name,
+        Text(Copy.tierName(tier),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Palette.accent)),
         const SizedBox(height: 6),
-        Text(tier.motto, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Palette.ink)),
+        Text(Copy.tierMotto(tier), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Palette.ink)),
         const SizedBox(height: 8),
         Text(
-          next == null ? Copy.noMoreTiers : Copy.nextTier(next.name, next.min - best),
+          next == null ? Copy.noMoreTiers : Copy.nextTier(Copy.tierName(next), next.min - best),
           textAlign: TextAlign.center,
           style: TextStyles.small,
         ),

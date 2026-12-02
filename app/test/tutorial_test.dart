@@ -58,4 +58,28 @@ void main() {
     await again.load();
     expect(again.current, isNull, reason: 'all learned, remembered');
   });
+
+  test('the will hint comes as soon as waiting has cost something, before steering', () async {
+    SharedPreferences.setMockInitialValues({'learned': ['hold']});
+    final game = GameController();
+    final tutorial = TutorialModel(game);
+    await tutorial.load();
+    game
+      ..start(GameMode.solo)
+      ..mountain = _GateAt20()
+      ..lanes = [Lane(_GateAt20())]
+      ..setPushing(0, true);
+    final c = game.lanes.first.climber;
+    while (c.score < 2) {
+      game.tick(1 / 60);
+    }
+    expect(tutorial.current, Hint.steer);
+    game.setPushing(0, false);
+    while (c.will >= 0.75) {
+      game.tick(1 / 60);
+    }
+    game.tick(1 / 60);
+    expect(tutorial.current, Hint.will);
+    tutorial.dispose();
+  });
 }

@@ -67,6 +67,10 @@ flutter:
   assets:
     - assets/portraits/
     - assets/sprites/
+    - assets/story/
+    - assets/story/portraits/
+    - assets/story/backgrounds/
+    - assets/story/panels/
   # assets:
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg

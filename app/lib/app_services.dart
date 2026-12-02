@@ -11,6 +11,7 @@ import 'data/run_reporter.dart';
 import 'game/game_controller.dart';
 import 'game/sprites.dart';
 import 'models/carvings_model.dart';
+import 'models/language_model.dart';
 import 'models/leaderboard_model.dart';
 import 'models/look_model.dart';
 import 'models/player_model.dart';
@@ -21,6 +22,7 @@ import 'models/tutorial_model.dart';
 import 'payments/carve_service.dart';
 import 'pi/pi_sdk.dart';
 import 'shop/shop_service.dart';
+import 'story/story_library.dart';
 
 /// Composition root: creates every service and model once and wires the
 /// observers to their subjects. This table is the whole event flow:
@@ -103,6 +105,8 @@ class AppServices {
   final carvings = CarvingsModel();
   final looks = LookModel();
   final sprites = Sprites();
+  final language = LanguageModel();
+  late final story = StoryLibrary(language: () => language.lang.name);
   late final SceneOverlayModel overlay;
   late final TutorialModel tutorial;
 
@@ -110,6 +114,8 @@ class AppServices {
 
   /// Connects to the live feed, loads the server settings and signs in.
   Future<void> start() async {
+    language.addListener(() => story.load()); // chapters in the new language
+    await language.load();
     feed.connect();
     sprites.load().ignore();
     sfx.loadSettings().ignore();
@@ -156,7 +162,7 @@ class AppServices {
     game
       ..detachAll()
       ..dispose();
-    for (final model in [screens, player, leaderboard, presence, carvings, looks, sprites, sfx]) {
+    for (final model in [screens, player, leaderboard, presence, carvings, looks, sprites, sfx, story, language]) {
       model.dispose();
     }
   }

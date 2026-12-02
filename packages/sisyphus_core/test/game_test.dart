@@ -51,19 +51,54 @@ void main() {
     expect(c.score, lessThanOrEqualTo((c.t * maxPointsPerSecond).ceil()));
   });
 
-  test('releasing lets the stone roll back without losing points', () {
+  test('releasing lets the stone roll back without losing points, but it costs will', () {
     final c = Climber(_EmptyMountain());
     for (var i = 0; i < 120; i++) {
       c.step(1 / 60, pushing: true);
     }
     final score = c.score;
+    expect(c.will, 1);
+    for (var i = 0; i < 60; i++) {
+      c.step(1 / 60, pushing: false);
+    }
+    expect(c.state, ClimbState.climbing);
+    expect(c.score, greaterThanOrEqualTo(score)); // momentum may add a meter
+    expect(c.score, c.max.floor());
+    expect(c.will, lessThan(1 - Will.idleDrain * 0.9), reason: 'a second of waiting');
+  });
+
+  test('waiting too long wears the will out: the stone rolls to the bottom', () {
+    final c = Climber(_EmptyMountain());
+    for (var i = 0; i < 120; i++) {
+      c.step(1 / 60, pushing: true);
+    }
+    final score = c.score;
+    var gaveUp = false;
+    for (var i = 0; i < 60 * 30 && c.state != ClimbState.over; i++) {
+      gaveUp |= c.step(1 / 60, pushing: false).gaveUp;
+    }
+    expect(gaveUp, isTrue);
+    expect(c.gaveUp, isTrue);
+    expect(c.state, ClimbState.over);
+    expect(c.score, greaterThanOrEqualTo(score), reason: 'the record stays');
+  });
+
+  test('will is not spent before the first push, and new height restores it', () {
+    final c = Climber(_EmptyMountain());
     for (var i = 0; i < 600; i++) {
       c.step(1 / 60, pushing: false);
     }
-    expect(c.y, 0);
-    expect(c.score, greaterThanOrEqualTo(score)); // momentum may add a meter
-    expect(c.score, c.max.floor());
-    expect(c.state, ClimbState.climbing);
+    expect(c.will, 1, reason: 'standing at the foot before starting');
+    c.step(1 / 60, pushing: true);
+    for (var i = 0; i < 120; i++) {
+      c.step(1 / 60, pushing: false);
+    }
+    final low = c.will;
+    expect(low, lessThan(1));
+    for (var i = 0; i < 180; i++) {
+      c.step(1 / 60, pushing: true);
+    }
+    expect(c.will, greaterThan(low));
   });
 
   test('hitting a rock sends the stone all the way to the bottom', () {

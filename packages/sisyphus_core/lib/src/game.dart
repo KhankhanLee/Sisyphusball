@@ -22,6 +22,22 @@ abstract final class Phys {
   static const double maxSide = 8;
 }
 
+/// The will to keep pushing, from 1 (full) to 0 (the hands let go).
+///
+/// Waiting is never free: while nobody pushes, will drains, and faster for
+/// every meter the stone slides back. Only new height restores it. When it
+/// runs out, the stone rolls all the way down, as on a crash.
+abstract final class Will {
+  /// Lost per second while not pushing (once the stone has left the ground).
+  static const double idleDrain = 0.1;
+
+  /// Lost per meter the stone slides back down.
+  static const double slideDrain = 0.05;
+
+  /// Gained for each new meter (point) reached.
+  static const double perMeter = 0.08;
+}
+
 /// The server rejects any score that would need a faster climb than this.
 const double maxPointsPerSecond = Phys.maxUp;
 
@@ -201,6 +217,9 @@ class StepEvents {
   int gained = 0;
   bool crashed = false;
   bool over = false;
+
+  /// The will ran out this step (the stone now falls, as after a crash).
+  bool gaveUp = false;
 }
 
 /// One stone and the person pushing it. Pushing moves it up the path;
@@ -219,6 +238,8 @@ class Climber {
   double figureY = 0; // where Sisyphus stands; stays put when the stone slips
   double x = 0.5; // across the path: 0 left wall, 1 right wall
   double targetX = 0.5; // where the player is steering to
+  double will = 1; // see [Will]; 0 means the hands let go
+  bool gaveUp = false; // the climb ended because the will ran out
   ClimbState state = ClimbState.climbing;
 
   /// How close to a wall the stone's centre can get.
@@ -227,6 +248,8 @@ class Climber {
   void reset() {
     y = v = max = t = rotation = figureY = 0;
     x = targetX = 0.5;
+    will = 1;
+    gaveUp = false;
     score = 0;
     state = ClimbState.climbing;
   }
@@ -270,10 +293,20 @@ class Climber {
         score = next;
       }
       figureY = y;
+      if (max > 0) {
+        // Standing still is not free, and losing ground costs more.
+        if (!pushing) will -= Will.idleDrain * dt;
+        if (y < prevY) will -= Will.slideDrain * (prevY - y);
+        will = (will + Will.perMeter * ev.gained).clamp(0.0, 1.0);
+      }
       if (mountain.inRange(y - 1.5, y + 1.5).any((r) => r.hits(t, y, x))) {
         state = ClimbState.falling;
         if (v > 0) v = 0;
         ev.crashed = true;
+      } else if (will <= 0) {
+        state = ClimbState.falling;
+        if (v > 0) v = 0;
+        gaveUp = ev.gaveUp = true;
       }
     }
 
