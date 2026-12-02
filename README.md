@@ -206,6 +206,7 @@ fly secrets set PI_VALIDATION_KEY=<포털에서 받은 키>
 | `MOUNTAIN_SEED` | `333077` | 산 모양의 기준 시드. 매주 산은 이 값에서 만들어집니다 |
 | `WEEKLY_MOUNTAIN` | `true` | 매주 월요일 0시(UTC, 한국 시간 오전 9시)에 새 산과 새 주간 랭킹. `false`면 산이 바뀌지 않습니다 |
 | `REPLAY_CHECK` | `true` | 끝난 등반마다 입력 기록을 서버가 같은 산에서 다시 재생해, 그 입력으로 정말 그 점수가 나오는지 확인합니다 |
+| `GHOSTS_FILE` | `DATA_FILE` 옆 `ghosts.json` | 이번 주 1등 등반(유령으로 재생)의 입력 기록 |
 | `DATA_FILE` | `data/scores.json` | 랭킹 저장 파일 |
 | `WEB_DIR` | `../app/build/web` | 서빙할 Flutter 웹 빌드 경로 |
 | `CONTACT_EMAIL` | (없음) | Privacy/Terms 페이지의 연락처 |

@@ -19,6 +19,7 @@ class PlayerRecord {
     this.streak = 0,
     this.lastDay = 0,
     this.walls = 0,
+    this.tz = 0,
   }) : feats = feats ?? {};
 
   factory PlayerRecord.fromJson(Map<String, dynamic> j) => PlayerRecord(
@@ -38,6 +39,7 @@ class PlayerRecord {
         streak: j['streak'] as int? ?? 0,
         lastDay: j['lastDay'] as int? ?? 0,
         walls: j['walls'] as int? ?? 0,
+        tz: j['tz'] as int? ?? 0,
       );
 
   final String uid;
@@ -65,6 +67,9 @@ class PlayerRecord {
   /// Most walls passed in one climb.
   int walls;
 
+  /// The player's time zone (minutes from UTC): days start at their midnight.
+  int tz;
+
   /// The chosen title's text, if any.
   String? get titleText => title == null ? null : featById(title!)?.title;
 
@@ -88,6 +93,7 @@ class PlayerRecord {
         'streak': streak,
         'lastDay': lastDay,
         'walls': walls,
+        'tz': tz,
       };
 }
 

@@ -186,6 +186,8 @@ Mainnet 앱 지갑이 승인되면 같은 방법으로 `PI_API_KEY=<Mainnet 앱 
 | --- | --- |
 | 새 버전으로 업데이트 (main 머지 → Actions 완료 후) | `./update.sh` |
 | 로그 보기 | `sudo docker compose logs -f app` |
+| 판이 어떻게 끝났는지 보기 (의지 수치 조정용) | `sudo docker compose logs app \| grep '\[run\]' \| tail -50` |
+| 바위/의지로 끝난 판 합계 | `curl -s https://sisyphusball.app/api/leaderboard \| grep -o '"endings":{[^}]*}'` |
 | 상태 확인 | `sudo docker compose ps` |
 | 재시작 | `sudo docker compose restart` |
 | 배포 스크립트 자체가 바뀌었을 때 | `git pull && ./update.sh` |

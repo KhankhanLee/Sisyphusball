@@ -53,6 +53,34 @@ class Lane {
   ReplayClimber? ghost;
   String ghostName = '';
   int ghostFrames = 0;
+
+  // Where things were one frame earlier, and how far the screen is between
+  // that frame and the latest (0..1): drawing blends the two, so a display
+  // faster than the 60 Hz climb (120 Hz phones) still moves smoothly.
+  double _py = 0, _px = 0.5, _pf = 0, _pr = 0, _gy = 0, _gx = 0.5;
+  double blend = 1;
+
+  void _remember() {
+    final c = climber;
+    _py = c.y;
+    _px = c.x;
+    _pf = c.figureY;
+    _pr = c.rotation;
+    final g = ghost?.climber;
+    if (g != null) {
+      _gy = g.y;
+      _gx = g.x;
+    }
+  }
+
+  double _mix(double from, double to) => from + (to - from) * blend;
+
+  double get viewY => _mix(_py, climber.y);
+  double get viewX => _mix(_px, climber.x);
+  double get viewFigureY => _mix(_pf, climber.figureY);
+  double get viewRotation => _mix(_pr, climber.rotation);
+  double get ghostViewY => _mix(_gy, ghost!.climber.y);
+  double get ghostViewX => _mix(_gx, ghost!.climber.x);
   final popups = <Popup>[];
 
   /// Screen shake after a crash: 1 right at the hit, fading to 0.
@@ -123,6 +151,7 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
     }
     dt = min(dt, 0.1);
     for (final lane in lanes) {
+      lane.blend = _pending / frameTime;
       _followCamera(lane, dt);
       _agePopups(lane, dt);
       _settle(lane, dt);
@@ -145,6 +174,7 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
     final playing = mode != GameMode.idle;
     for (final (i, lane) in lanes.indexed) {
       final c = lane.climber;
+      lane._remember();
       if (c.state == ClimbState.over) continue;
       if (playing && lane.steering != 0) {
         c.steerTo(c.x + lane.steering * 0.2);
@@ -191,7 +221,7 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
   static void _followCamera(Lane lane, double dt) {
     final c = lane.climber;
     final speed = c.state == ClimbState.falling ? 10.0 : 5.0;
-    lane.cameraY += (c.y - lane.cameraY) * min(1, dt * speed);
+    lane.cameraY += (lane.viewY - lane.cameraY) * min(1, dt * speed);
   }
 
   void _crashEffects(Lane lane, {double strength = 1}) {

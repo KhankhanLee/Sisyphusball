@@ -25,7 +25,7 @@ class ScoreService with Subject<ServerEvent> {
   /// Records a climb on [week]'s mountain (this week's when not given) that
   /// got through [walls] walls. Also returns the feats it earned.
   ({bool isBest, Standing standing, List<String> newFeats}) record(Identity who, int score,
-      {int? week, int walls = 0, bool? gaveUp, double? seconds}) {
+      {int? week, int walls = 0, bool? gaveUp, double? seconds, Object? tz}) {
     _closeFinishedWeeks();
     week ??= calendar.week;
     final time = calendar.now;
@@ -42,7 +42,8 @@ class ScoreService with Subject<ServerEvent> {
         ..best = score
         ..bestAt = now;
     }
-    final today = dayOf(time);
+    if (tz is int && tz >= -12 * 60 && tz <= 14 * 60) player.tz = tz;
+    final today = _localDay(time, player.tz);
     if (player.lastDay != today) {
       player
         ..streak = player.lastDay == today - 1 ? player.streak + 1 : 1
@@ -185,9 +186,12 @@ class ScoreService with Subject<ServerEvent> {
       weekRank: rankIn(_rankedThisWeek),
       feats: p.feats,
       title: p.title,
-      streak: p.lastDay >= dayOf(calendar.now) - 1 ? p.streak : 0,
+      streak: p.lastDay >= _localDay(calendar.now, p.tz) - 1 ? p.streak : 0,
     );
   }
+
+  /// The day [time] falls on where the player lives ([tz] minutes from UTC).
+  static int _localDay(DateTime time, int tz) => dayOf(time.add(Duration(minutes: tz)));
 
   void _forgetRankings() {
     _ranking = null;

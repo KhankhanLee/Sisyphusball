@@ -73,7 +73,7 @@ class _LanePainter {
   double get pathRight => w * 0.96;
 
   /// Where the stone (and Sisyphus under it) is across the path.
-  double get ballX => climber.x * w;
+  double get ballX => lane.viewX * w;
   double get stoneRadius => ballRadius * scale;
   double get fontSize => max(10.0, scale * 0.32);
   Climber get climber => lane.climber;
@@ -274,7 +274,7 @@ class _LanePainter {
           align: TextAlign.right, bold: true);
       return;
     }
-    final center = Offset(g.x * w, toScreen(g.y));
+    final center = Offset(lane.ghostViewX * w, toScreen(lane.ghostViewY));
     canvas
       ..drawCircle(center, stoneRadius, Paint()..color = gold.withValues(alpha: 0.28))
       ..drawCircle(
@@ -306,7 +306,7 @@ class _LanePainter {
   /// slipped away from him.
   void _figure(Color color, Look? look, ui.Image? sprite) => paintPusher(canvas,
       x: ballX,
-      top: toScreen(climber.figureY) + stoneRadius,
+      top: toScreen(lane.viewFigureY) + stoneRadius,
       s: scale * 0.5,
       look: look,
       tint: color,
@@ -325,7 +325,7 @@ class _LanePainter {
   }
 
   void _stone() {
-    final center = Offset(ballX, toScreen(climber.y));
+    final center = Offset(ballX, toScreen(lane.viewY));
     final r = stoneRadius;
     canvas.drawCircle(
       center,
@@ -341,7 +341,7 @@ class _LanePainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = max(1, r * 0.08);
     for (var i = 0; i < 3; i++) {
-      final a = climber.rotation + i * pi * 2 / 3;
+      final a = lane.viewRotation + i * pi * 2 / 3;
       canvas.drawCircle(center + Offset(cos(a), sin(a)) * (r * 0.45), r * 0.18, grain);
     }
   }
@@ -351,7 +351,7 @@ class _LanePainter {
   void _will() {
     final c = climber;
     if (c.state != ClimbState.climbing || c.max <= 0) return;
-    final center = Offset(ballX, toScreen(c.y));
+    final center = Offset(ballX, toScreen(lane.viewY));
     final r = stoneRadius + max(4.0, stoneRadius * 0.28);
     final low = c.will < 0.3;
     final pulse = low ? 0.55 + 0.45 * sin(c.t * 12).abs() : 1.0;

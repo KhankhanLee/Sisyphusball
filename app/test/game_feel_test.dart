@@ -177,4 +177,28 @@ void main() {
     other.start(GameMode.solo);
     expect(other.lanes.single.ghost, isNull);
   });
+
+  test('on a 120 Hz screen the stone is drawn moving every refresh, not every other one', () {
+    final game = GameController()
+      ..start(GameMode.solo)
+      ..setPushing(0, true);
+    for (var i = 0; i < 30; i++) {
+      game.tick(1 / 60); // get moving
+    }
+    final lane = game.lanes.single;
+    final drawn = <double>[], simulated = <double>[];
+    for (var i = 0; i < 12; i++) {
+      game.tick(1 / 120);
+      drawn.add(lane.viewY);
+      simulated.add(lane.climber.y);
+    }
+    for (var i = 1; i < drawn.length; i++) {
+      expect(drawn[i], greaterThan(drawn[i - 1]), reason: 'refresh $i');
+    }
+    expect({for (var i = 1; i < simulated.length; i++) simulated[i] == simulated[i - 1]}, contains(true),
+        reason: 'the climb itself only moves every other refresh');
+    for (var i = 0; i < drawn.length; i++) {
+      expect(drawn[i], lessThanOrEqualTo(simulated[i]), reason: 'drawn between frames, never ahead');
+    }
+  });
 }

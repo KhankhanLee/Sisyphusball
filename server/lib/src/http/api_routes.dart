@@ -37,7 +37,7 @@ import 'middleware.dart';
 ///   GET  /api/ghost                {ghost: {username, score, seed, frames, inputs} | null}   this week's best, to race
 ///   POST /api/runs                 (bearer) {seed} → {runId, seed, week}
 ///   POST /api/runs/{id}/progress   (bearer) {height, x}
-///   POST /api/runs/{id}/finish     (bearer) {score, frames, inputs}   replayed (REPLAY_CHECK)
+///   POST /api/runs/{id}/finish     (bearer) {score, frames, inputs, tz}   replayed (REPLAY_CHECK); tz in minutes
 ///   GET  /api/carvings             words carved into the mountain
 ///   POST /api/payments/approve     (bearer) {paymentId}        carvings, skins
 ///   POST /api/payments/complete    (bearer) {paymentId, txid}
@@ -192,7 +192,8 @@ class ApiRoutes {
     final body = await readJson(req, maxBytes: 2 * 1024 * 1024); // an hour's inputs at most
     final run = runs.finish(id, who, body['score'], frames: body['frames'], inputs: body['inputs']);
     final result =
-        scores.record(who, run.score, week: run.week, walls: run.walls, gaveUp: run.gaveUp, seconds: run.seconds);
+        scores.record(who, run.score,
+            week: run.week, walls: run.walls, gaveUp: run.gaveUp, seconds: run.seconds, tz: body['tz']);
     if (run.gaveUp != null && run.score > 0) {
       // replayed and verified: the week's best becomes the ghost to race
       await ghosts.offer(Ghost(
