@@ -9,6 +9,7 @@ enum Hint {
   hold, // hold anywhere to push
   steer, // slide to steer
   gate, // steer through the opening
+  will, // waiting costs will
 }
 
 /// First-run tips. Watches the game every frame and shows one [Hint] at a
@@ -23,6 +24,7 @@ class TutorialModel extends ChangeNotifier {
   static const _prefsKey = 'learned';
 
   final _learned = <Hint>{};
+  int _willSeenAt = 0;
   Hint? current;
 
   Future<void> load() async {
@@ -48,6 +50,11 @@ class TutorialModel extends ChangeNotifier {
     if (!_learned.contains(Hint.hold)) {
       if (c.score < 3) return Hint.hold;
       _learn(Hint.hold);
+    }
+    if (!_learned.contains(Hint.will) && c.will < 0.75) {
+      if (current != Hint.will) _willSeenAt = c.score;
+      if (c.score < _willSeenAt + 3) return Hint.will;
+      _learn(Hint.will); // climbed on and watched it refill
     }
     if (!_learned.contains(Hint.steer)) {
       if ((c.x - 0.5).abs() < 0.15) return Hint.steer;

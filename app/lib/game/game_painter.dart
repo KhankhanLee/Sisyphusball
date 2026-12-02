@@ -101,6 +101,7 @@ class _LanePainter {
     _ghosts(ghosts);
     _figure(figure, look, sprite);
     _stone();
+    _will();
     _dust();
     _popups();
     canvas.restore();
@@ -311,6 +312,37 @@ class _LanePainter {
       final a = climber.rotation + i * pi * 2 / 3;
       canvas.drawCircle(center + Offset(cos(a), sin(a)) * (r * 0.45), r * 0.18, grain);
     }
+  }
+
+  /// The will as a ring around the stone: it empties while nobody pushes and
+  /// refills with new height. It turns red and pulses when nearly gone.
+  void _will() {
+    final c = climber;
+    if (c.state != ClimbState.climbing || c.max <= 0) return;
+    final center = Offset(ballX, toScreen(c.y));
+    final r = stoneRadius + max(4.0, stoneRadius * 0.28);
+    final low = c.will < 0.3;
+    final pulse = low ? 0.55 + 0.45 * sin(c.t * 12).abs() : 1.0;
+    final width = max(3.0, stoneRadius * 0.16);
+    canvas.drawCircle(
+        center,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width
+          ..color = const Color(0x22EFE6D8));
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: r),
+      -pi / 2,
+      2 * pi * c.will,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..strokeCap = StrokeCap.round
+        ..color = Color.lerp(const Color(0xFFE5484D), const Color(0xFFE8A95B), ((c.will - 0.15) / 0.4).clamp(0.0, 1.0))!
+            .withValues(alpha: 0.9 * pulse),
+    );
   }
 
   void _popups() {

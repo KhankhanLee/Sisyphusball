@@ -42,10 +42,13 @@ final class RunStarted extends AppEvent {
 }
 
 final class StoneCrashed extends AppEvent {
-  const StoneCrashed(this.lane, this.score);
+  const StoneCrashed(this.lane, this.score, {this.gaveUp = false});
 
   final int lane;
   final int score;
+
+  /// Not a rock: the climber's will ran out and the hands let go.
+  final bool gaveUp;
 }
 
 /// A stone climbed past a new meter (one point).
@@ -58,13 +61,16 @@ final class MeterGained extends AppEvent {
 
 /// Every stone of the run is back at the bottom.
 final class RunEnded extends AppEvent {
-  const RunEnded(this.mode, this.scores, [this.logs = const []]);
+  const RunEnded(this.mode, this.scores, [this.logs = const [], this.gaveUp = const []]);
 
   final GameMode mode;
   final List<int> scores; // one per lane
 
   /// What each player did, frame by frame (for the server to replay).
   final List<InputLog> logs;
+
+  /// Per lane: the climb ended because the will ran out, not on a rock.
+  final List<bool> gaveUp;
 }
 
 // ---- from RunReporter ----

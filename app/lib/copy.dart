@@ -17,15 +17,24 @@ abstract final class Copy {
   static const privacy = 'Privacy';
   static const soundOn = 'Sound: on';
 
+  /// Shown when a climb ends because the will ran out.
+  static const gaveUpRefrains = [
+    'You waited. The stone did not.',
+    'Your will ran out before the mountain did.',
+    'The hands let go. The stone went home.',
+  ];
+
   static String hint(Hint hint) => switch (hint) {
         Hint.hold => 'Hold anywhere to push the stone up',
         Hint.steer => 'Keep holding and slide left or right to steer',
         Hint.gate => 'A wall ahead: steer into the lit opening',
+        Hint.will => 'Waiting wears down your will (the ring). New height restores it',
       };
   static const soundOff = 'Sound: off';
   static const terms = 'Terms';
   static const howTo = 'Hold to push the stone up. Let go and it rolls back down.\n'
       'Slide left or right while holding to steer around the rocks.\n'
+      'Waiting wears down your will. Only new height restores it.\n'
       'Touch a sweeping rock and it tumbles all the way to the bottom.\n'
       '1 m = 1 point.';
 

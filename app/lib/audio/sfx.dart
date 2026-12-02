@@ -45,6 +45,12 @@ class Sfx extends ChangeNotifier implements Observer<AppEvent> {
         });
       case MeterGained(:final score):
         _play(() => _tones.tone(freq: _scale[score % _scale.length], duration: 0.07, type: 'triangle', gain: 0.05));
+      case StoneCrashed(gaveUp: true):
+        _play(() {
+          _tones.tone(freq: 440, endFreq: 196, duration: 0.7, type: 'sine', gain: 0.07);
+          _tones.tone(freq: 330, endFreq: 147, duration: 0.8, type: 'triangle', gain: 0.05, delay: 0.12);
+        });
+        _buzz(HapticFeedback.mediumImpact);
       case StoneCrashed():
         _play(() {
           _tones.tone(freq: 190, endFreq: 42, duration: 0.45, type: 'sawtooth', gain: 0.12);

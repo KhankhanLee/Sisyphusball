@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:sisyphus_core/sisyphus_core.dart';
 
+import '../copy.dart';
 import '../data/models.dart';
 import '../events.dart';
 import '../game/scene.dart';
@@ -42,9 +43,10 @@ class ScreenModel extends ChangeNotifier implements Observer<AppEvent> {
         carving = false;
         carved = false;
         screen = mode == GameMode.versus ? Screen.versus : Screen.solo;
-      case RunEnded(:final mode, :final scores):
+      case RunEnded(:final mode, :final scores, :final gaveUp):
         lastScores = scores;
-        refrain = refrains[_random.nextInt(refrains.length)];
+        final lines = mode == GameMode.solo && gaveUp.firstOrNull == true ? Copy.gaveUpRefrains : refrains;
+        refrain = lines[_random.nextInt(lines.length)];
         screen = mode == GameMode.versus ? Screen.versusResult : Screen.soloResult;
       case RunRecorded(:final result):
         lastResult = result;
