@@ -59,6 +59,14 @@ final class MeterGained extends AppEvent {
   final int score;
 }
 
+/// A climb reached a new zone of the mountain for the first time this run.
+final class ZoneReached extends AppEvent {
+  const ZoneReached(this.lane, this.zone);
+
+  final int lane;
+  final int zone;
+}
+
 /// Every stone of the run is back at the bottom.
 final class RunEnded extends AppEvent {
   const RunEnded(this.mode, this.scores, [this.logs = const [], this.gaveUp = const []]);

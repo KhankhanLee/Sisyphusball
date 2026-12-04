@@ -295,6 +295,22 @@ abstract final class Copy {
 
   static String timesPushed(int n) => _t(n == 1 ? 'pushed once' : 'pushed $n times', '$n번 밀었음');
 
+  // zones of the mountain
+  static String zoneName(int zone) => switch (zone) {
+        0 => _t('I · The Foothills', 'I · 산기슭'),
+        1 => _t('II · The Cliffs', 'II · 절벽'),
+        2 => _t('III · Above the Clouds', 'III · 구름 위'),
+        3 => _t('IV · The Starfield', 'IV · 별밭'),
+        _ => _t('V · No Summit', 'V · 정상은 없다'),
+      };
+  static String zoneLine(int zone) => switch (zone) {
+        0 => _t('Every climb begins here.', '모든 등반은 여기서 시작된다.'),
+        1 => _t('The wind turns cold. The walls begin.', '바람이 차가워진다. 벽이 시작된다.'),
+        2 => _t('The world below is gone under the clouds.', '아래 세상은 구름에 묻혔다.'),
+        3 => _t('Night. The stars watch the stone.', '밤. 별들이 돌을 지켜본다.'),
+        _ => _t('There was never a top. Push anyway.', '정상은 처음부터 없었다. 그래도 민다.'),
+      };
+
   // the week's best, raced as a ghost
   static String ghostLabel(String name) => '#1 $name';
   static String ghostAhead(String name, int m) => _t('$name ▲ ${m}m ahead', '$name ▲ ${m}m 앞');
