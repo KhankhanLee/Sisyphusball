@@ -72,6 +72,12 @@ class Sfx extends ChangeNotifier implements Observer<AppEvent> {
     super.dispose();
   }
 
+  /// A bright two-note call for a milestone (a new best, a new rank).
+  void milestone() => _play(() {
+        _tones.tone(freq: 880, duration: 0.5, type: 'triangle', gain: 0.05, reverb: 0.6);
+        _tones.tone(freq: 1174.66, duration: 0.7, type: 'triangle', gain: 0.05, delay: 0.1, reverb: 0.6);
+      });
+
   /// A soft tick for a button.
   void click() => _play(() => _tones.tone(freq: 1320, endFreq: 990, duration: 0.05, type: 'sine', gain: 0.025));
 

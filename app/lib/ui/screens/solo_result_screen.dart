@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:sisyphus_core/sisyphus_core.dart';
 
@@ -56,11 +58,16 @@ class SoloResultScreen extends StatelessWidget {
     return Panel(children: [
       Text(refrain, textAlign: TextAlign.center, style: TextStyles.refrain),
       const SizedBox(height: 10),
-      Text.rich(TextSpan(
-        text: '$score',
-        style: const TextStyle(fontSize: 72, fontWeight: FontWeight.w800, color: Palette.ink, height: 1),
-        children: const [TextSpan(text: 'm', style: TextStyle(fontSize: 24, color: Palette.muted))],
-      )),
+      TweenAnimationBuilder<int>(
+        tween: IntTween(begin: 0, end: score),
+        duration: Duration(milliseconds: 300 + min(score, 100) * 9),
+        curve: Curves.easeOutCubic,
+        builder: (context, shown, _) => Text.rich(TextSpan(
+          text: '$shown',
+          style: const TextStyle(fontSize: 72, fontWeight: FontWeight.w800, color: Palette.ink, height: 1),
+          children: const [TextSpan(text: 'm', style: TextStyle(fontSize: 24, color: Palette.muted))],
+        )),
+      ),
       const SizedBox(height: 6),
       Text(_verdict,
           textAlign: TextAlign.center,

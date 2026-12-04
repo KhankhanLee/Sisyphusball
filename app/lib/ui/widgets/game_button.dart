@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../audio/sfx.dart';
 import '../theme.dart';
 
-class GameButton extends StatelessWidget {
+class GameButton extends StatefulWidget {
   const GameButton(this.label, {super.key, this.onPressed, this.primary = false, this.hint});
 
   final String label;
@@ -12,7 +12,35 @@ class GameButton extends StatelessWidget {
   final bool primary;
 
   @override
-  Widget build(BuildContext context) {
+  State<GameButton> createState() => _GameButtonState();
+}
+
+/// Sinks a little while pressed, and ticks when it fires.
+class _GameButtonState extends State<GameButton> {
+  bool _down = false;
+
+  String get label => widget.label;
+  String? get hint => widget.hint;
+  VoidCallback? get onPressed => widget.onPressed;
+  bool get primary => widget.primary;
+
+  void _press(bool down) {
+    if (onPressed != null && down != _down) setState(() => _down = down);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: (_) => _press(true),
+        onPointerUp: (_) => _press(false),
+        onPointerCancel: (_) => _press(false),
+        child: AnimatedScale(
+          scale: _down ? 0.96 : 1,
+          duration: const Duration(milliseconds: 90),
+          child: _button(context),
+        ),
+      );
+
+  Widget _button(BuildContext context) {
     final fg = primary ? const Color(0xFF23180B) : Palette.ink;
     return Padding(
       padding: const EdgeInsets.only(top: 10),

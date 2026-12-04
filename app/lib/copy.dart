@@ -297,6 +297,25 @@ abstract final class Copy {
 
   static String timesPushed(int n) => _t(n == 1 ? 'pushed once' : 'pushed $n times', '$n번 밀었음');
 
+  // the opening, on the very first launch
+  static List<String> get openingLines => _ko
+      ? const [
+          '신들은 시시포스에게\n돌을 산 위로 밀어 올리는 형벌을 내렸다.',
+          '정상에 닿을 무렵이면\n돌은 언제나 다시 굴러 내려갔다.',
+          '영원히.',
+          '이것은 그의 산이다.\n이제는 당신의 산이다.',
+        ]
+      : const [
+          'The gods condemned Sisyphus\nto push a stone up a mountain.',
+          'Each time it neared the top,\nit rolled back down.',
+          'Forever.',
+          'This was his mountain.\nNow it is yours.',
+        ];
+  static String get tapToBegin => _t('Tap to begin', '탭하여 시작');
+
+  static String get newBestToast => _t('New best!', '최고 기록 경신!');
+  static String newRank(String tier) => _t('New rank: $tier', '새 등급: $tier');
+
   // zones of the mountain
   static String zoneName(int zone) => switch (zone) {
         0 => _t('I · The Foothills', 'I · 산기슭'),
