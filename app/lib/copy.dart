@@ -156,6 +156,9 @@ abstract final class Copy {
         Hint.hold => _t('Hold anywhere to push the stone up', '아무 데나 꾹 눌러서 돌을 밀어 올리세요'),
         Hint.steer => _t('Keep holding and slide left or right to steer', '누른 채로 좌우로 밀어서 조종하세요'),
         Hint.gate => _t('A wall ahead: steer into the lit opening', '앞에 벽이 있어요. 빛나는 틈으로 조종하세요'),
+        Hint.rockfall => _t('Rock falls in that column: wait for the dust to settle, or steer aside',
+            '저 줄로 돌이 떨어져요. 먼지가 가라앉길 기다리거나 옆으로 피하세요'),
+        Hint.scree => _t('Loose scree: the push is weak here', '자갈 비탈: 여기서는 미는 힘이 약해요'),
         Hint.will => _t('Waiting wears down your will (the ring). New height restores it',
             '기다리면 의지(고리)가 닳아요. 새로운 높이에 닿으면 다시 차요'),
       };

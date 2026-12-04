@@ -114,6 +114,7 @@ class _LanePainter {
       ..clipRect(rect)
       ..translate(rect.left + sin(climber.t * 83) * quake, cos(climber.t * 71) * quake);
     _path();
+    _scree();
     _ground();
     _heightTicks();
     _engravings(engravings);
@@ -286,6 +287,8 @@ class _LanePainter {
           _rock(obstacle);
         case Gate():
           _gate(obstacle);
+        case Rockfall():
+          _rockfall(obstacle);
       }
     }
   }
@@ -342,6 +345,95 @@ class _LanePainter {
             ..lineTo(x0 + (noise(id, 60 + c) - 0.5) * rh * 1.4, sy + rh * 0.3),
           crack);
     }
+  }
+
+  /// Loose scree: a stretch of gravel where the push is weak.
+  void _scree() {
+    final m = climber.mountain;
+    if (m.version < 2) return;
+    m.ensure(hi + 1);
+    for (final (from, to) in m.scree) {
+      if (to < lo || from > hi) continue;
+      final top = toScreen(to), bottom = toScreen(from);
+      final band = Rect.fromLTRB(pathLeft, top, pathRight, bottom);
+      canvas.drawRect(
+        band,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              look.stone.withValues(alpha: 0),
+              look.stone.withValues(alpha: 0.32),
+              look.stone.withValues(alpha: 0.32),
+              look.stone.withValues(alpha: 0),
+            ],
+            stops: const [0, 0.15, 0.85, 1],
+          ).createShader(band),
+      );
+      final light = Paint()..color = Color.lerp(look.stone, const Color(0xFFFFFFFF), 0.25)!.withValues(alpha: 0.7);
+      final dark = Paint()..color = Color.lerp(look.stone, const Color(0xFF000000), 0.5)!.withValues(alpha: 0.7);
+      final id = (from * 10).round();
+      for (var i = 0; i < ((to - from) * 26).round(); i++) {
+        final x = pathLeft + noise(id, i) * (pathRight - pathLeft);
+        final y = toScreen(from + noise(id, i + 500) * (to - from));
+        final r = 1.2 + noise(id, i + 900) * 2.6;
+        canvas
+          ..drawCircle(Offset(x, y + r * 0.4), r, dark)
+          ..drawCircle(Offset(x, y), r, light);
+      }
+    }
+  }
+
+  /// A column where rock keeps falling: dust trickles from the top of its
+  /// stretch just before each fall, then the rock tumbles down it.
+  void _rockfall(Rockfall f) {
+    final cx = f.x * w;
+    final top = toScreen(f.y + Rockfall.span / 2), bottom = toScreen(f.y - Rockfall.span / 2);
+    final r = Rockfall.radius * scale;
+    // the scar it has worn into the path
+    canvas.drawRect(
+        Rect.fromLTRB(cx - r * 0.7, top, cx + r * 0.7, bottom),
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [const Color(0x33000000), const Color(0x00000000)],
+          ).createShader(Rect.fromLTRB(cx - r, top, cx + r, bottom)));
+    final u = f.cycle(climber.t);
+    final rock = f.rockAt(climber.t);
+    if (rock == null) {
+      // warning: dust trickling in the last part of the quiet time
+      final warn = ((u - 0.75) / 0.25).clamp(0.0, 1.0);
+      if (warn > 0) {
+        final dust = Paint()..color = Color.lerp(look.stone, const Color(0xFFFFFFFF), 0.3)!.withValues(alpha: 0.8 * warn);
+        for (var i = 0; i < 6; i++) {
+          final fall = ((climber.t * 3 + i / 6) % 1) * r * 4 * warn;
+          canvas.drawCircle(Offset(cx + (noise(i, 77) - 0.5) * r, top + fall), 1.8 + noise(i, 78) * 2, dust);
+        }
+      }
+      return;
+    }
+    final center = Offset(cx, toScreen(rock));
+    canvas
+      ..drawCircle(center.translate(0, r * 0.3), r, Paint()..color = const Color(0x55000000))
+      ..drawCircle(
+          center,
+          r,
+          Paint()
+            ..shader = RadialGradient(
+              center: const Alignment(-0.3, -0.4),
+              colors: [Color.lerp(look.stone, const Color(0xFFFFFFFF), 0.2)!, Color.lerp(look.stone, const Color(0xFF000000), 0.5)!],
+            ).createShader(Rect.fromCircle(center: center, radius: r)));
+    // a streak of motion above it
+    canvas.drawRect(
+        Rect.fromLTRB(cx - r * 0.5, center.dy - r * 3, cx + r * 0.5, center.dy - r * 0.6),
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [look.stone.withValues(alpha: 0), look.stone.withValues(alpha: 0.35)],
+          ).createShader(Rect.fromLTRB(cx, center.dy - r * 3, cx, center.dy)));
   }
 
   /// A wall across the path with one opening; the opening glows so the way

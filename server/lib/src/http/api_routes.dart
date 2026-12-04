@@ -108,6 +108,7 @@ class ApiRoutes {
         'sandbox': config.sandbox,
         'allowGuest': config.allowGuests,
         'seed': calendar.seed,
+        'mountainVersion': calendar.versionOf(calendar.week),
         'week': calendar.week,
         if (calendar.endsAt case final ends?) 'weekEndsAt': ends.millisecondsSinceEpoch,
         if (config.debugShots) 'debugShots': true,
@@ -175,8 +176,13 @@ class ApiRoutes {
     final who = auth.requireSession(req.headers['authorization']);
     final week = calendar.weekOfSeed((await readJson(req))['seed']);
     if (week == null) throw HttpError(409, 'this mountain is gone; reload for this week\'s');
-    final seed = calendar.seedOf(week);
-    return jsonResponse({'runId': runs.start(who, week: week, seed: seed), 'seed': seed, 'week': week});
+    final seed = calendar.seedOf(week), version = calendar.versionOf(week);
+    return jsonResponse({
+      'runId': runs.start(who, week: week, seed: seed, version: version),
+      'seed': seed,
+      'week': week,
+      'mountainVersion': version,
+    });
   }
 
   Future<Response> _progress(Request req, String id) async {
@@ -201,6 +207,7 @@ class ApiRoutes {
         score: run.score,
         week: run.week,
         seed: run.seed,
+        version: run.version,
         frames: body['frames'] as int,
         inputs: (body['inputs'] as List).cast<int>(),
       ));

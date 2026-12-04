@@ -112,6 +112,9 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
 
   int seed;
 
+  /// Which kind of mountain [seed] grows (see latestMountainVersion).
+  int mountainVersion = 1;
+
   /// The week's best climb to race in solo runs on the same mountain.
   GhostRun? ghostRun;
   final Random _random; // only for the looks of dust, never the climb
@@ -218,12 +221,12 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
   void _setUp(GameMode newMode) {
     mode = newMode;
     _pending = 0;
-    mountain = Mountain(seed);
+    mountain = Mountain(seed, mountainVersion);
     lanes = [for (var i = 0; i < (newMode == GameMode.versus ? 2 : 1); i++) Lane(mountain)];
     final g = ghostRun;
-    if (newMode == GameMode.solo && g != null && g.seed == seed) {
+    if (newMode == GameMode.solo && g != null && g.seed == seed && g.version == mountainVersion) {
       lanes.first
-        ..ghost = ReplayClimber(Mountain(seed), g.inputs)
+        ..ghost = ReplayClimber(Mountain(seed, mountainVersion), g.inputs)
         ..ghostName = g.username
         ..ghostFrames = g.frames;
     }

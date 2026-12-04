@@ -141,6 +141,52 @@ class Gate implements Obstacle {
   }
 }
 
+/// Rock that tumbles down the path in one column, again and again: it falls
+/// through [span] meters around [y], then the column is quiet for a while.
+/// Seen coming (dust trickles first), it is passed by steering aside.
+class Rockfall implements Obstacle {
+  const Rockfall({required this.y, required this.x, required this.period, required this.phase});
+
+  @override
+  final double y; // the middle of the stretch it falls through (m)
+  final double x; // the column, 0..1 across the path
+  final double period; // seconds per fall, quiet time included
+  final double phase; // 0..1
+
+  static const double span = 7; // meters it falls through
+  static const double radius = 0.42; // of the falling rock (m)
+  static const double airborne = 0.55; // part of each period spent falling
+
+  /// Where in its cycle the column is at [t] (0..1).
+  double cycle(double t) {
+    final u = (t / period + phase) % 1;
+    return u < 0 ? u + 1 : u;
+  }
+
+  /// Height of the falling rock at [t], or null while the column is quiet.
+  double? rockAt(double t) {
+    final u = cycle(t);
+    return u >= airborne ? null : y + span / 2 - (u / airborne) * span;
+  }
+
+  @override
+  bool hits(double t, double ballY, [double ballX = 0.5]) {
+    final r = rockAt(t);
+    if (r == null || (r - ballY).abs() >= ballRadius + radius) return false;
+    return (x - ballX).abs() < radius / laneWidth + _reach;
+  }
+}
+
+/// The newest kind of mountain. Version 1 has rocks and walls; version 2
+/// adds [Rockfall]s (from [rockfallHeight]) and stretches of loose scree
+/// that halve the push (from [screeHeight]). A week's mountain keeps the
+/// version it started with, so rankings and ghosts stay comparable.
+const int latestMountainVersion = 2;
+const double rockfallHeight = 100, screeHeight = 70;
+
+/// How much of the push survives on scree.
+const double screePush = 0.55;
+
 /// Gates appear above this height; sliding ones above [slidingGateHeight].
 const double gateHeight = warmUpHeight;
 const double slidingGateHeight = 120;
@@ -149,11 +195,30 @@ const double slidingGateHeight = 120;
 /// compares the same climb. Obstacles are generated lazily as the stone
 /// rises: sweeping rocks everywhere, gates once the warm-up is over.
 class Mountain {
-  Mountain([int seed = defaultSeed]) : _rng = Rng(seed);
+  Mountain([int seed = defaultSeed, this.version = 1]) : _rng = Rng(seed);
 
+  /// See [latestMountainVersion].
+  final int version;
   final Rng _rng;
   final List<Obstacle> obstacles = [];
+
+  /// Stretches of loose scree (from, to), lowest first.
+  final List<(double, double)> scree = [];
   double _top = safeBase;
+
+  /// How far an obstacle reaches above or below its own height: only a
+  /// [Rockfall] (version 2) reaches beyond it.
+  double get _extent => version >= 2 ? Rockfall.span / 2 : 0;
+
+  /// How much of a push moves the stone at height [y] (1 on firm rock).
+  double pushAt(double y) {
+    ensure(y + 1);
+    for (final (from, to) in scree) {
+      if (y < from) break;
+      if (y <= to) return screePush;
+    }
+    return 1;
+  }
 
   void ensure(double height) {
     while (_top < height) {
@@ -165,6 +230,21 @@ class Mountain {
     final y = _top;
     final difficulty = (y / 120).clamp(0.0, 1.8);
     final ease = (y / warmUpHeight).clamp(0.0, 1.0); // 0 at the foot, 1 once warmed up
+    // Version 2 draws its extra rolls only there, so a version 1 mountain
+    // (and every warm-up) is exactly what it always was.
+    if (version >= 2 && y >= screeHeight && _rng.next() < 0.1) {
+      scree.add((y + 1, y + 5 + _rng.next() * 3));
+    }
+    if (version >= 2 && y >= rockfallHeight && _rng.next() < 0.16) {
+      obstacles.add(Rockfall(
+        y: y + Rockfall.span / 2,
+        x: 0.15 + _rng.next() * 0.7,
+        period: 2.4 + _rng.next() * 1.6,
+        phase: _rng.next(),
+      ));
+      _top += Rockfall.span + 2;
+      return;
+    }
     // The warm-up draws nothing extra from the rng, so its rocks never change.
     if (y >= gateHeight) {
       final roll = _rng.next();
@@ -191,9 +271,12 @@ class Mountain {
     _top += (5.5 - y / 80).clamp(2.2, 5.5) + (1 - ease) * 1.5 + _rng.next() * 2.5;
   }
 
-  /// Obstacles whose height lies in [lo, hi].
+  /// Obstacles that reach into [lo, hi] (by their height, or, for a
+  /// [Rockfall], the stretch it falls through).
   Iterable<Obstacle> inRange(double lo, double hi) sync* {
-    ensure(hi + 1);
+    ensure(hi + 1 + _extent);
+    lo -= _extent;
+    hi += _extent;
     final rocks = obstacles;
     var a = 0, b = rocks.length;
     while (a < b) {
@@ -282,8 +365,9 @@ class Climber {
     } else {
       final side = Phys.maxSide / laneWidth * dt;
       x += (targetX - x).clamp(-side, side);
-      v += (pushing ? Phys.pushAcc : -Phys.gravity) * dt;
-      v = v.clamp(-Phys.maxDown, Phys.maxUp);
+      final grip = mountain.version >= 2 ? mountain.pushAt(y) : 1.0;
+      v += (pushing ? Phys.pushAcc * grip : -Phys.gravity) * dt;
+      v = v.clamp(-Phys.maxDown, Phys.maxUp * grip);
       y += v * dt;
       if (y < 0) y = v = 0;
       if (y > max) {

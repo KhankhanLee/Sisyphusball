@@ -135,7 +135,9 @@ class AppServices {
       return;
     }
     _settings = settings;
-    game.seed = settings.seed;
+    game
+      ..seed = settings.seed
+      ..mountainVersion = settings.mountainVersion;
     refreshGhost().ignore();
     carvings.setPrice(settings.carvePrice);
     player.enableNicknames(settings.nicknames);
@@ -165,7 +167,9 @@ class AppServices {
     try {
       final fresh = ServerSettings.fromJson(await api.get('/api/config'));
       _settings = fresh;
-      game.seed = fresh.seed;
+      game
+        ..seed = fresh.seed
+        ..mountainVersion = fresh.mountainVersion;
       await refreshGhost();
     } catch (_) {
       // offline: keep climbing last week's mountain

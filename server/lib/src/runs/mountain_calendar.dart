@@ -3,11 +3,25 @@ import 'package:sisyphus_core/sisyphus_core.dart';
 /// Which mountain is being climbed. With [weekly] on, a new one every week
 /// (Monday 00:00 UTC), derived from [baseSeed]; otherwise always [baseSeed].
 class MountainCalendar {
-  MountainCalendar({this.baseSeed = defaultSeed, this.weekly = true, DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now;
+  MountainCalendar({
+    this.baseSeed = defaultSeed,
+    this.weekly = true,
+    this.newestFromWeek = defaultNewestFromWeek,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
 
   final int baseSeed;
   final bool weekly;
+
+  /// The first week whose mountain is the newest version (with rockfalls
+  /// and scree); earlier weeks keep version 1. 0: every week.
+  final int newestFromWeek;
+
+  /// Monday 14 December 2026: the first week of version 2.
+  static const defaultNewestFromWeek = 2972;
+
+  /// The version of [week]'s mountain (see [latestMountainVersion]).
+  int versionOf(int week) => week >= newestFromWeek ? latestMountainVersion : 1;
   final DateTime Function() _clock;
   final _seeds = <int, int>{};
 
@@ -26,7 +40,7 @@ class MountainCalendar {
   int seedOf(int week) {
     if (!weekly) return baseSeed;
     if (_seeds.length > 8) _seeds.clear();
-    return _seeds.putIfAbsent(week, () => weeklySeed(baseSeed, week));
+    return _seeds.putIfAbsent(week, () => weeklySeed(baseSeed, week, version: versionOf(week)));
   }
 
   /// The week a run on [seed] counts for: this week's mountain, or last

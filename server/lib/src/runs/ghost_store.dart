@@ -9,6 +9,7 @@ class Ghost {
     required this.score,
     required this.week,
     required this.seed,
+    this.version = 1,
     required this.frames,
     required this.inputs,
   });
@@ -18,6 +19,7 @@ class Ghost {
         score: j['score'] as int,
         week: j['week'] as int,
         seed: j['seed'] as int,
+        version: j['version'] as int? ?? 1,
         frames: j['frames'] as int,
         inputs: (j['inputs'] as List).cast<int>(),
       );
@@ -26,11 +28,12 @@ class Ghost {
   final int score;
   final int week;
   final int seed;
+  final int version; // of the mountain
   final int frames;
   final List<int> inputs;
 
   Map<String, dynamic> toJson() =>
-      {'username': username, 'score': score, 'week': week, 'seed': seed, 'frames': frames, 'inputs': inputs};
+      {'username': username, 'score': score, 'week': week, 'seed': seed, 'version': version, 'frames': frames, 'inputs': inputs};
 }
 
 /// The best replayed climb of each week (this week's and last week's are
