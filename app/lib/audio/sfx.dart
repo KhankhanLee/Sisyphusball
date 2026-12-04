@@ -4,45 +4,102 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sisyphus_core/sisyphus_core.dart';
 
 import '../events.dart';
+import 'music.dart';
 import 'tones.dart';
 
-/// Sound and vibration for the climb. An [Observer] of GameController (each
-/// meter, crashes, the start) and RunReporter (a new best).
+/// Sound, music and vibration. An [Observer] of GameController (each
+/// meter, zones, crashes, the start) and RunReporter (a new best).
 class Sfx extends ChangeNotifier implements Observer<AppEvent> {
-  Sfx({Tones? tones, this.haptics = true}) : _tones = tones ?? Tones();
+  Sfx({Tones? tones, this.haptics = true, Music? music}) : _tones = tones ?? Tones() {
+    this.music = music ?? Music(_tones);
+  }
 
   final Tones _tones;
   final bool haptics;
-  static const _prefsKey = 'muted';
+  late final Music music;
+  static const _prefsKey = 'muted', _musicKey = 'music-off';
+
+  /// The most recent Sfx: lets plain widgets (buttons) click.
+  static Sfx? current;
 
   bool muted = false;
+  bool musicOff = false;
 
-  /// C major pentatonic: each meter climbs one note, then wraps.
-  static const _scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+  /// D minor pentatonic, in tune with the music: each meter climbs a note.
+  static const _scale = [587.33, 698.46, 783.99, 880.0, 1046.5, 1174.66];
 
   Future<void> loadSettings() async {
+    current = this;
     try {
-      muted = (await SharedPreferences.getInstance()).getBool(_prefsKey) ?? false;
+      final prefs = await SharedPreferences.getInstance();
+      muted = prefs.getBool(_prefsKey) ?? false;
+      musicOff = prefs.getBool(_musicKey) ?? false;
       notifyListeners();
     } catch (_) {}
   }
 
   Future<void> toggleMuted() async {
     muted = !muted;
+    _musicFollows();
     notifyListeners();
     try {
       await (await SharedPreferences.getInstance()).setBool(_prefsKey, muted);
     } catch (_) {}
   }
 
+  Future<void> toggleMusic() async {
+    musicOff = !musicOff;
+    _musicFollows();
+    notifyListeners();
+    try {
+      await (await SharedPreferences.getInstance()).setBool(_musicKey, musicOff);
+    } catch (_) {}
+  }
+
+  /// Starts the music once there is a gesture to allow it, unless off.
+  void _musicFollows() {
+    if (muted || musicOff) {
+      music.stop(fade: 0.4);
+    } else {
+      music.start();
+    }
+  }
+
+  @override
+  void dispose() {
+    music.stop(fade: 0);
+    if (identical(current, this)) current = null;
+    super.dispose();
+  }
+
+  /// A soft tick for a button.
+  void click() => _play(() => _tones.tone(freq: 1320, endFreq: 990, duration: 0.05, type: 'sine', gain: 0.025));
+
   @override
   void onEvent(AppEvent event) {
     switch (event) {
       case RunStarted():
+        music
+          ..zone = 0
+          ..climbing = true;
+        _musicFollows();
         _play(() {
-          _tones.tone(freq: 392, duration: 0.12, type: 'triangle', gain: 0.06);
-          _tones.tone(freq: 523.25, duration: 0.16, type: 'triangle', gain: 0.06, delay: 0.1);
+          _tones.tone(freq: 293.66, duration: 0.5, type: 'triangle', gain: 0.06, reverb: 0.5);
+          _tones.tone(freq: 440, duration: 0.6, type: 'triangle', gain: 0.05, delay: 0.12, reverb: 0.5);
         });
+      case ZoneReached(:final zone):
+        music.zone = zone;
+        _play(() {
+          // a rising arpeggio and a breath of wind
+          for (final (i, f) in [293.66, 440.0, 587.33, 880.0].indexed) {
+            _tones.tone(freq: f * (zone >= 3 ? 2 : 1), duration: 1.4, type: 'sine', gain: 0.05, delay: i * 0.12, reverb: 0.9);
+          }
+          _tones.noise(duration: 1.6, from: 400, to: 1800, gain: 0.05, filter: 'bandpass', attack: 0.6);
+        });
+      case RunEnded():
+        music
+          ..climbing = false
+          ..zone = 0;
       case MeterGained(:final score):
         _play(() => _tones.tone(freq: _scale[score % _scale.length], duration: 0.07, type: 'triangle', gain: 0.05));
       case StoneCrashed(gaveUp: true):
@@ -53,14 +110,15 @@ class Sfx extends ChangeNotifier implements Observer<AppEvent> {
         _buzz(HapticFeedback.mediumImpact);
       case StoneCrashed():
         _play(() {
-          _tones.tone(freq: 190, endFreq: 42, duration: 0.45, type: 'sawtooth', gain: 0.12);
-          _tones.tone(freq: 95, endFreq: 30, duration: 0.6, type: 'triangle', gain: 0.18);
+          _tones.noise(duration: 0.9, from: 900, to: 60, gain: 0.22); // the rumble of rock on rock
+          _tones.tone(freq: 160, endFreq: 40, duration: 0.5, type: 'sawtooth', gain: 0.08);
+          _tones.tone(freq: 80, endFreq: 30, duration: 0.7, type: 'triangle', gain: 0.18);
         });
         _buzz(HapticFeedback.heavyImpact);
       case RunRecorded(:final result) when result.isBest:
         _play(() {
-          for (final (i, f) in [523.25, 659.25, 783.99, 1046.5].indexed) {
-            _tones.tone(freq: f, duration: 0.18, type: 'triangle', gain: 0.06, delay: i * 0.09);
+          for (final (i, f) in [587.33, 698.46, 880.0, 1174.66].indexed) {
+            _tones.tone(freq: f, duration: 0.5, type: 'triangle', gain: 0.06, delay: i * 0.09, reverb: 0.6);
           }
         });
         _buzz(HapticFeedback.mediumImpact);

@@ -51,6 +51,7 @@ class AppServices {
   })  : api = api ?? ApiClient(),
         sfx = sfx ?? Sfx() {
     game = GameController();
+    this.sfx.music.will = () => game.lanes.isEmpty ? 1 : game.lanes.first.climber.will;
     tutorial = TutorialModel(game);
     feed = LiveFeed();
     auth = AuthService(this.api, authStrategies ?? [const PiAuthStrategy(), GuestAuthStrategy(askGuestName)]);

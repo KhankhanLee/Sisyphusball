@@ -25,6 +25,8 @@ class TitleScreen extends StatelessWidget {
     this.muted,
     this.onToggleSound,
     this.onToggleLanguage,
+    this.musicOff,
+    this.onToggleMusic,
   });
 
   final PlayerModel player;
@@ -47,6 +49,8 @@ class TitleScreen extends StatelessWidget {
   final bool? muted;
   final VoidCallback? onToggleSound;
   final VoidCallback? onToggleLanguage;
+  final bool? musicOff;
+  final VoidCallback? onToggleMusic;
 
   String get _whoAmI => switch (player.status) {
         SignInStatus.pending => Copy.checkingAccount,
@@ -96,16 +100,25 @@ class TitleScreen extends StatelessWidget {
         ),
       ],
       const SizedBox(height: 6),
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        _FooterLink(Copy.privacy, () => onOpenPage('privacy')),
-        const Text('·', style: TextStyles.small),
-        _FooterLink(Copy.terms, () => onOpenPage('terms')),
-        if (onToggleSound != null) ...[
-          const Text('·', style: TextStyles.small),
-          _FooterLink(muted == true ? Copy.soundOff : Copy.soundOn, onToggleSound!),
+      // settings on one line, legal pages on the next; each wraps if narrow
+      for (final links in [
+        [
+          if (onToggleSound != null) _FooterLink(muted == true ? Copy.soundOff : Copy.soundOn, onToggleSound!),
+          if (onToggleMusic != null) _FooterLink(musicOff == true ? Copy.musicOff : Copy.musicOn, onToggleMusic!),
+          if (onToggleLanguage != null) _FooterLink(Copy.languageLink, onToggleLanguage!),
         ],
-      ]),
-      if (onToggleLanguage != null) _FooterLink(Copy.languageLink, onToggleLanguage!),
+        [
+          _FooterLink(Copy.privacy, () => onOpenPage('privacy')),
+          _FooterLink(Copy.terms, () => onOpenPage('terms')),
+        ],
+      ])
+        if (links.isNotEmpty)
+          Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            for (final (i, link) in links.indexed) ...[
+              if (i > 0) const Text('·', style: TextStyles.small),
+              link,
+            ],
+          ]),
     ]);
   }
 }

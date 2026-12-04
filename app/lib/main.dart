@@ -210,6 +210,8 @@ class _GameShellState extends State<GameShell> {
             muted: s.sfx.muted,
             onToggleSound: s.sfx.toggleMuted,
             onToggleLanguage: s.language.toggle,
+            musicOff: s.sfx.musicOff,
+            onToggleMusic: s.sfx.toggleMusic,
           ),
         Screen.solo => Stack(fit: StackFit.expand, children: [
             SoloHud(game: s.game, player: s.player, presence: s.presence),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../audio/sfx.dart';
 import '../theme.dart';
 
 class GameButton extends StatelessWidget {
@@ -18,7 +19,12 @@ class GameButton extends StatelessWidget {
       child: SizedBox(
         width: double.infinity,
         child: TextButton(
-          onPressed: onPressed,
+          onPressed: onPressed == null
+              ? null
+              : () {
+                  Sfx.current?.click();
+                  onPressed!();
+                },
           style: TextButton.styleFrom(
             backgroundColor: primary ? Palette.accent : const Color(0x0FFFFFFF),
             foregroundColor: fg,

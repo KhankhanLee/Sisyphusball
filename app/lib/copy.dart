@@ -34,6 +34,8 @@ abstract final class Copy {
   static String get privacy => _t('Privacy', '개인정보');
   static String get soundOn => _t('Sound: on', '소리: 켬');
   static String get soundOff => _t('Sound: off', '소리: 끔');
+  static String get musicOn => _t('Music: on', '음악: 켬');
+  static String get musicOff => _t('Music: off', '음악: 끔');
   static String get terms => _t('Terms', '약관');
   static String get howTo => _t(
       'Hold to push the stone up. Let go and it rolls back down.\n'
