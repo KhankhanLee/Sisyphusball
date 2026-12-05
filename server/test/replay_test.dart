@@ -10,8 +10,8 @@ import 'package:test/test.dart';
 
 /// Pushes straight up until the stone hits something, then lets it fall to
 /// the bottom: a real, short climb on [seed]'s mountain, recorded.
-(int, InputLog) straightUp(int seed) {
-  final c = Climber(Mountain(seed));
+(int, InputLog) straightUp(int seed, [int version = 1]) {
+  final c = Climber(Mountain(seed, version));
   final log = InputLog();
   while (c.state != ClimbState.over && log.frames < 60 * 120) {
     final pushing = c.state == ClimbState.climbing;
@@ -116,6 +116,27 @@ void main() {
     final (status, body) = await call('/api/runs/$id/finish', token: token, body: {'score': 0, ...log.toJson()});
     expect(status, 422);
     expect(body['error'], contains('longer'));
+  });
+
+  test('a climb on the newest mountain is replayed on that mountain', () async {
+    app.close();
+    await server.close(force: true);
+    app = SisyphusServer(
+      config: const ServerConfig(allowGuests: true, newestMountainFromWeek: 0),
+      repository: InMemoryScoreRepository(),
+      verifyPiToken: (_) async => throw StateError('no Pi here'),
+      log: IOSink(StreamController<List<int>>().sink),
+    );
+    server = await io.serve(app.handler, InternetAddress.loopbackIPv4, 0);
+    base = Uri.parse('http://127.0.0.1:${server.port}');
+    final (_, config) = await call('/api/auth', body: {'guest': true, 'name': 'Climber'});
+    expect(config['token'], isNotNull);
+    final (score, log) = straightUp(app.calendar.seed, latestMountainVersion);
+    final (token, id) = await startRun(score);
+    final (status, body) = await call('/api/runs/$id/finish', token: token, body: {'score': score, ...log.toJson()});
+    expect(status, 200, reason: '$body');
+    final ghost = (jsonDecode((await http.get(base.resolve('/api/ghost'))).body) as Map)['ghost'] as Map;
+    expect(ghost['version'], latestMountainVersion);
   });
 }
 

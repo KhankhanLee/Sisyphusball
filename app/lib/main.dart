@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sisyphus_core/sisyphus_core.dart' show Skin;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'app_services.dart';
@@ -16,6 +17,7 @@ import 'ui/screens/feats_screen.dart';
 import 'ui/screens/guest_name_dialog.dart';
 import 'ui/screens/hall_of_fame_screen.dart';
 import 'ui/screens/nickname_dialog.dart';
+import 'ui/screens/opening_screen.dart';
 import 'ui/screens/shop_screen.dart';
 import 'ui/screens/story_list_screen.dart';
 import 'ui/screens/story_screen.dart';
@@ -77,7 +79,10 @@ class _GameShellState extends State<GameShell> {
   void initState() {
     super.initState();
     s.player.addListener(_askNicknameIfNeeded);
-    if (widget.services == null) WidgetsBinding.instance.addPostFrameCallback((_) => s.start());
+    if (widget.services == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => s.start());
+      _showOpeningOnce();
+    }
   }
 
   @override
@@ -87,9 +92,28 @@ class _GameShellState extends State<GameShell> {
     super.dispose();
   }
 
+  static const _openingKey = 'opening-seen';
+
+  /// The very first launch begins with the opening.
+  Future<void> _showOpeningOnce() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_openingKey) ?? false) return;
+      if (s.screens.screen == Screen.title) s.screens.openOpening();
+    } catch (_) {}
+  }
+
+  Future<void> _openingDone() async {
+    s.screens.showTitle();
+    _askNicknameIfNeeded(); // held back during the opening
+    try {
+      await (await SharedPreferences.getInstance()).setBool(_openingKey, true);
+    } catch (_) {}
+  }
+
   /// A Pi player without a nickname picks one before playing.
   void _askNicknameIfNeeded() {
-    if (_askingNickname || !s.player.needsNickname) return;
+    if (_askingNickname || !s.player.needsNickname || s.screens.screen == Screen.opening) return;
     _askingNickname = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted) await _editNickname(required: true);
@@ -188,13 +212,30 @@ class _GameShellState extends State<GameShell> {
           listenable:
               Listenable.merge(
                   [s.screens, s.player, s.leaderboard, s.presence, s.carvings, s.looks, s.sprites, s.sfx, s.story, s.language]),
-          builder: (context, _) => _screen(),
+          builder: (context, _) => AnimatedSwitcher(
+            duration: const Duration(milliseconds: 280),
+            switchInCurve: Curves.easeOutCubic,
+            // the screen on its way out takes no touches: the first one belongs to the next
+            transitionBuilder: (child, animation) => AnimatedBuilder(
+              animation: animation,
+              builder: (context, child) => IgnorePointer(
+                ignoring: animation.status == AnimationStatus.reverse || animation.status == AnimationStatus.dismissed,
+                child: child,
+              ),
+              child: FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(animation), child: child),
+              ),
+            ),
+            child: KeyedSubtree(key: ValueKey(s.screens.screen), child: _screen()),
+          ),
         ),
       ]),
     );
   }
 
   Widget _screen() => switch (s.screens.screen) {
+        Screen.opening => OpeningScreen(onDone: _openingDone),
         Screen.title => TitleScreen(
             player: s.player,
             leaderboard: s.leaderboard,
@@ -210,6 +251,8 @@ class _GameShellState extends State<GameShell> {
             muted: s.sfx.muted,
             onToggleSound: s.sfx.toggleMuted,
             onToggleLanguage: s.language.toggle,
+            musicOff: s.sfx.musicOff,
+            onToggleMusic: s.sfx.toggleMusic,
           ),
         Screen.solo => Stack(fit: StackFit.expand, children: [
             SoloHud(game: s.game, player: s.player, presence: s.presence),

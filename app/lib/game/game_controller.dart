@@ -6,6 +6,7 @@ import 'package:sisyphus_core/sisyphus_core.dart';
 import '../data/models.dart' show GhostRun;
 import '../events.dart';
 import 'scene.dart';
+import 'scenery.dart';
 
 export 'scene.dart' show GameMode;
 
@@ -48,6 +49,12 @@ class Lane {
 
   /// Everything the player did, for the server to replay.
   final log = InputLog();
+
+  /// The highest zone reached this climb, and the one being announced
+  /// (with how long its banner has shown).
+  int zoneReached = 0;
+  int? banner;
+  double bannerAge = 0;
 
   /// The week's best climb, raced alongside (solo only), and who made it.
   ReplayClimber? ghost;
@@ -105,12 +112,18 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
 
   int seed;
 
+  /// Which kind of mountain [seed] grows (see latestMountainVersion).
+  int mountainVersion = 1;
+
   /// The week's best climb to race in solo runs on the same mountain.
   GhostRun? ghostRun;
   final Random _random; // only for the looks of dust, never the climb
   GameMode mode = GameMode.idle;
   late Mountain mountain;
   List<Lane> lanes = [];
+
+  /// Seconds since the game began; drives scenery animation, never the climb.
+  double clock = 0;
 
   /// Height of the first stone; what a solo run reports to the server.
   double get height => lanes.first.climber.y;
@@ -150,7 +163,9 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
       _frame();
     }
     dt = min(dt, 0.1);
+    clock += dt;
     for (final lane in lanes) {
+      _announceZones(lane, dt);
       lane.blend = _pending / frameTime;
       _followCamera(lane, dt);
       _agePopups(lane, dt);
@@ -206,12 +221,12 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
   void _setUp(GameMode newMode) {
     mode = newMode;
     _pending = 0;
-    mountain = Mountain(seed);
+    mountain = Mountain(seed, mountainVersion);
     lanes = [for (var i = 0; i < (newMode == GameMode.versus ? 2 : 1); i++) Lane(mountain)];
     final g = ghostRun;
-    if (newMode == GameMode.solo && g != null && g.seed == seed) {
+    if (newMode == GameMode.solo && g != null && g.seed == seed && g.version == mountainVersion) {
       lanes.first
-        ..ghost = ReplayClimber(Mountain(seed), g.inputs)
+        ..ghost = ReplayClimber(Mountain(seed, mountainVersion), g.inputs)
         ..ghostName = g.username
         ..ghostFrames = g.frames;
     }
@@ -223,6 +238,27 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
     final speed = c.state == ClimbState.falling ? 10.0 : 5.0;
     lane.cameraY += (lane.viewY - lane.cameraY) * min(1, dt * speed);
   }
+
+  /// Shows a zone's name the first time a climb reaches it.
+  void _announceZones(Lane lane, double dt) {
+    if (mode != GameMode.idle) {
+      final z = zoneAt(lane.climber.max);
+      if (z > lane.zoneReached) {
+        lane
+          ..zoneReached = z
+          ..banner = z
+          ..bannerAge = 0;
+        notify(ZoneReached(lanes.indexOf(lane), z));
+      }
+    }
+    if (lane.banner != null) {
+      lane.bannerAge += dt;
+      if (lane.bannerAge > bannerTime) lane.banner = null;
+    }
+  }
+
+  /// How long a zone's name shows (s).
+  static const bannerTime = 3.2;
 
   void _crashEffects(Lane lane, {double strength = 1}) {
     final c = lane.climber;

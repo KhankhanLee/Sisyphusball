@@ -34,6 +34,8 @@ abstract final class Copy {
   static String get privacy => _t('Privacy', '개인정보');
   static String get soundOn => _t('Sound: on', '소리: 켬');
   static String get soundOff => _t('Sound: off', '소리: 끔');
+  static String get musicOn => _t('Music: on', '음악: 켬');
+  static String get musicOff => _t('Music: off', '음악: 끔');
   static String get terms => _t('Terms', '약관');
   static String get howTo => _t(
       'Hold to push the stone up. Let go and it rolls back down.\n'
@@ -154,6 +156,9 @@ abstract final class Copy {
         Hint.hold => _t('Hold anywhere to push the stone up', '아무 데나 꾹 눌러서 돌을 밀어 올리세요'),
         Hint.steer => _t('Keep holding and slide left or right to steer', '누른 채로 좌우로 밀어서 조종하세요'),
         Hint.gate => _t('A wall ahead: steer into the lit opening', '앞에 벽이 있어요. 빛나는 틈으로 조종하세요'),
+        Hint.rockfall => _t('Rock falls in that column: wait for the dust to settle, or steer aside',
+            '저 줄로 돌이 떨어져요. 먼지가 가라앉길 기다리거나 옆으로 피하세요'),
+        Hint.scree => _t('Loose scree: the push is weak here', '자갈 비탈: 여기서는 미는 힘이 약해요'),
         Hint.will => _t('Waiting wears down your will (the ring). New height restores it',
             '기다리면 의지(고리)가 닳아요. 새로운 높이에 닿으면 다시 차요'),
       };
@@ -294,6 +299,41 @@ abstract final class Copy {
   static String get back => _t('Back', '뒤로');
 
   static String timesPushed(int n) => _t(n == 1 ? 'pushed once' : 'pushed $n times', '$n번 밀었음');
+
+  // the opening, on the very first launch
+  static List<String> get openingLines => _ko
+      ? const [
+          '신들은 시시포스에게\n돌을 산 위로 밀어 올리는 형벌을 내렸다.',
+          '정상에 닿을 무렵이면\n돌은 언제나 다시 굴러 내려갔다.',
+          '영원히.',
+          '이것은 그의 산이다.\n이제는 당신의 산이다.',
+        ]
+      : const [
+          'The gods condemned Sisyphus\nto push a stone up a mountain.',
+          'Each time it neared the top,\nit rolled back down.',
+          'Forever.',
+          'This was his mountain.\nNow it is yours.',
+        ];
+  static String get tapToBegin => _t('Tap to begin', '탭하여 시작');
+
+  static String get newBestToast => _t('New best!', '최고 기록 경신!');
+  static String newRank(String tier) => _t('New rank: $tier', '새 등급: $tier');
+
+  // zones of the mountain
+  static String zoneName(int zone) => switch (zone) {
+        0 => _t('I · The Foothills', 'I · 산기슭'),
+        1 => _t('II · The Cliffs', 'II · 절벽'),
+        2 => _t('III · Above the Clouds', 'III · 구름 위'),
+        3 => _t('IV · The Starfield', 'IV · 별밭'),
+        _ => _t('V · No Summit', 'V · 정상은 없다'),
+      };
+  static String zoneLine(int zone) => switch (zone) {
+        0 => _t('Every climb begins here.', '모든 등반은 여기서 시작된다.'),
+        1 => _t('The wind turns cold. The walls begin.', '바람이 차가워진다. 벽이 시작된다.'),
+        2 => _t('The world below is gone under the clouds.', '아래 세상은 구름에 묻혔다.'),
+        3 => _t('Night. The stars watch the stone.', '밤. 별들이 돌을 지켜본다.'),
+        _ => _t('There was never a top. Push anyway.', '정상은 처음부터 없었다. 그래도 민다.'),
+      };
 
   // the week's best, raced as a ghost
   static String ghostLabel(String name) => '#1 $name';

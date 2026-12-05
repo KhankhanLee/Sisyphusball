@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sisyphus_core/sisyphus_core.dart';
+import 'package:sisyphusball/audio/music.dart';
 import 'package:sisyphusball/audio/sfx.dart';
 import 'package:sisyphusball/audio/tones.dart';
 import 'package:sisyphusball/data/models.dart';
@@ -13,6 +14,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeTones implements Tones {
   final played = <double>[];
+  final noises = <double>[], pads = <List<double>>[], levels = <(double, double)>[];
+
+  @override
+  bool get available => true;
 
   @override
   void unlock() {}
@@ -24,8 +29,30 @@ class _FakeTones implements Tones {
           double duration = 0.1,
           String type = 'sine',
           double gain = 0.08,
-          double delay = 0}) =>
+          double delay = 0,
+          double attack = 0.005,
+          bool music = false,
+          double reverb = 0}) =>
       played.add(freq);
+
+  @override
+  void noise(
+          {double duration = 0.4,
+          double from = 800,
+          double to = 120,
+          double gain = 0.15,
+          double delay = 0,
+          String filter = 'lowpass',
+          double attack = 0.01,
+          bool music = false}) =>
+      noises.add(from);
+
+  @override
+  void pad(List<double> freqs, {double duration = 8, double gain = 0.05, double attack = 2, double cutoff = 900}) =>
+      pads.add(freqs);
+
+  @override
+  void setMusic({required double level, double cutoff = 6000, double seconds = 1.5}) => levels.add((level, cutoff));
 }
 
 /// Pushes straight up until the stone hits a rock (or [limit] seconds pass).
@@ -200,5 +227,44 @@ void main() {
     for (var i = 0; i < drawn.length; i++) {
       expect(drawn[i], lessThanOrEqualTo(simulated[i]), reason: 'drawn between frames, never ahead');
     }
+  });
+
+  test('the music: chords every four bars, plucks while climbing, busier higher up, muffled when the will is low', () {
+    final tones = _FakeTones();
+    var will = 1.0;
+    final music = Music(tones, random: Random(1))..will = () => will;
+    for (var b = 0; b < 8; b++) {
+      music.bar();
+    }
+    expect(tones.pads, hasLength(2), reason: 'a chord on bars 0 and 4');
+    expect(tones.played, isEmpty, reason: 'between climbs: chords only');
+
+    music
+      ..climbing = true
+      ..zone = 3;
+    music.bar();
+    expect(tones.played, hasLength(3), reason: 'the Starfield is busier');
+    expect(tones.levels.last.$2, 6000);
+
+    will = 0.1;
+    tones.noises.clear();
+    music.bar();
+    expect(tones.levels.last.$2, lessThan(1000), reason: 'muffled');
+    expect(tones.noises, hasLength(2), reason: 'a heartbeat');
+  });
+
+  test('Sfx starts the music with a climb, follows the zones, and the music can be turned off', () async {
+    SharedPreferences.setMockInitialValues({});
+    final tones = _FakeTones();
+    final sfx = Sfx(tones: tones, haptics: false);
+    await sfx.loadSettings();
+    sfx.onEvent(const RunStarted(GameMode.solo));
+    expect(sfx.music.playing, isTrue);
+    sfx.onEvent(const ZoneReached(0, 2));
+    expect(sfx.music.zone, 2);
+    await sfx.toggleMusic();
+    expect(sfx.music.playing, isFalse);
+    expect(tones.levels.last.$1, 0);
+    sfx.music.stop();
   });
 }

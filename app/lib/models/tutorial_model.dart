@@ -10,6 +10,8 @@ enum Hint {
   steer, // slide to steer
   gate, // steer through the opening
   will, // waiting costs will
+  rockfall, // falling rock: wait for it or steer aside
+  scree, // loose scree: the push is weak
 }
 
 /// First-run tips. Watches the game every frame and shows one [Hint] at a
@@ -25,6 +27,7 @@ class TutorialModel extends ChangeNotifier {
 
   final _learned = <Hint>{};
   int _willSeenAt = 0;
+  bool _screeSeen = false;
   Hint? current;
 
   Future<void> load() async {
@@ -59,6 +62,19 @@ class TutorialModel extends ChangeNotifier {
     if (!_learned.contains(Hint.steer)) {
       if ((c.x - 0.5).abs() < 0.15) return Hint.steer;
       _learn(Hint.steer);
+    }
+    final m = c.mountain;
+    if (m.version >= 2 && !_learned.contains(Hint.scree) && m.pushAt(c.y) < 1) {
+      _screeSeen = true;
+      return Hint.scree;
+    }
+    if (_screeSeen && !_learned.contains(Hint.scree)) _learn(Hint.scree); // climbed out of it
+    if (m.version >= 2 && !_learned.contains(Hint.rockfall)) {
+      for (final o in m.inRange(c.y - 1, c.y + 8)) {
+        if (o is! Rockfall) continue;
+        if (c.y < o.y + Rockfall.span / 2) return Hint.rockfall;
+        _learn(Hint.rockfall); // got past one
+      }
     }
     if (!_learned.contains(Hint.gate)) {
       for (final o in c.mountain.inRange(c.y - 1, c.y + 7)) {

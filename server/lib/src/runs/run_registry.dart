@@ -14,14 +14,14 @@ import 'presence.dart';
 int maxReachableScore(Duration elapsed) => (elapsed.inMilliseconds / 1000 * maxPointsPerSecond * 1.15 + 3).floor();
 
 /// A run that was closed with a plausible score.
-typedef FinishedRun = ({int score, int week, int seed, int walls, bool? gaveUp, double? seconds});
+typedef FinishedRun = ({int score, int week, int seed, int version, int walls, bool? gaveUp, double? seconds});
 
 class _Run {
-  _Run(this.owner, this.startedAt, this.week, this.seed) : lastSeen = startedAt;
+  _Run(this.owner, this.startedAt, this.week, this.seed, this.version) : lastSeen = startedAt;
 
   final Identity owner;
   final DateTime startedAt;
-  final int week, seed; // the mountain being climbed
+  final int week, seed, version; // the mountain being climbed
   DateTime lastSeen;
   int height = 0;
   double x = 0.5;
@@ -51,10 +51,10 @@ class RunRegistry with Subject<ServerEvent> {
 
   /// Starts a run for [who] on the mountain [seed] of [week]; any earlier
   /// unfinished run of theirs is dropped.
-  String start(Identity who, {int week = 0, int seed = defaultSeed}) {
+  String start(Identity who, {int week = 0, int seed = defaultSeed, int version = 1}) {
     _runs.removeWhere((_, r) => r.owner.uid == who.uid);
     final id = base64Url.encode(List.generate(16, (_) => _random.nextInt(256))).replaceAll('=', '');
-    _runs[id] = _Run(who, DateTime.now(), week, seed);
+    _runs[id] = _Run(who, DateTime.now(), week, seed, version);
     return id;
   }
 
@@ -85,7 +85,8 @@ class RunRegistry with Subject<ServerEvent> {
       score: score,
       week: run.week,
       seed: run.seed,
-      walls: wallsBelow(Mountain(run.seed), score),
+      version: run.version,
+      walls: wallsBelow(Mountain(run.seed, run.version), score),
       gaveUp: replayed?.gaveUp,
       seconds: replayed?.t,
     );
@@ -99,7 +100,7 @@ class RunRegistry with Subject<ServerEvent> {
     }
     final Climber replayed;
     try {
-      replayed = replay(Mountain(run.seed), frames: frames, inputs: inputs);
+      replayed = replay(Mountain(run.seed, run.version), frames: frames, inputs: inputs);
     } on ReplayError catch (e) {
       throw HttpError(400, 'invalid climb record: ${e.message}');
     }

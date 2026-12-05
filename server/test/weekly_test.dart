@@ -30,6 +30,19 @@ void main() {
     expect(calendar.weekOfSeed(seed), isNull);
   });
 
+  test('the newest mountain (rockfalls, scree) starts in its first week; earlier weeks keep version 1', () {
+    final calendar = MountainCalendar(newestFromWeek: 100, clock: () => DateTime.utc(2026, 12, 2));
+    expect(calendar.versionOf(99), 1);
+    expect(calendar.versionOf(100), latestMountainVersion);
+    expect(MountainCalendar(clock: () => DateTime.utc(2026, 12, 2)).versionOf(weekOf(DateTime.utc(2026, 12, 2))), 1,
+        reason: 'this week stays as it was');
+    expect(MountainCalendar().versionOf(weekOf(DateTime.utc(2026, 12, 14))), latestMountainVersion);
+    final now = MountainCalendar(newestFromWeek: 0);
+    expect(now.versionOf(now.week), latestMountainVersion, reason: '0: at once, for a test server');
+    expect(carefulClimb(Mountain(now.seed, latestMountainVersion), stopAt: warmUpHeight),
+        greaterThanOrEqualTo(warmUpHeight));
+  });
+
   test('without WEEKLY_MOUNTAIN the mountain never changes', () {
     final calendar = MountainCalendar(baseSeed: 42, weekly: false);
     expect(calendar.seed, 42);

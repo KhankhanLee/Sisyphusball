@@ -8,6 +8,7 @@ class ServerConfig {
     this.seed = defaultSeed,
     this.weeklyMountain = true,
     this.replayCheck = true,
+    this.newestMountainFromWeek = 2972,
     this.validationKey = '',
     this.contactEmail = '',
     this.flutterEngine = '',
@@ -42,6 +43,7 @@ class ServerConfig {
       seed: int.tryParse(env['MOUNTAIN_SEED'] ?? '') ?? defaultSeed,
       weeklyMountain: flag('WEEKLY_MOUNTAIN', true),
       replayCheck: flag('REPLAY_CHECK', true),
+      newestMountainFromWeek: int.tryParse(env['NEW_OBSTACLES_FROM_WEEK'] ?? '') ?? 2972,
       validationKey: env['PI_VALIDATION_KEY'] ?? '',
       contactEmail: env['CONTACT_EMAIL'] ?? '',
       flutterEngine: env['FLUTTER_ENGINE'] ?? '',
@@ -72,6 +74,10 @@ class ServerConfig {
   /// Every finished climb must come with its inputs, and the server replays
   /// them on the same mountain: the score has to be the one they earn.
   final bool replayCheck;
+
+  /// The first week (see weekOf) whose mountain has rockfalls and scree;
+  /// 0 turns them on at once (for a test server).
+  final int newestMountainFromWeek;
 
   /// Served at /validation-key.txt for the Pi Developer Portal domain check.
   final String validationKey;

@@ -28,6 +28,9 @@ services:
       # Pi players pick a nickname shown instead of their Pi username.
       # Trying it on Testnet first; set NICKNAMES=true in .env for Mainnet.
       NICKNAMES: "true"
+      # Rockfalls and scree on Testnet at once; Mainnet's mountains get them
+      # from the week of 14 December 2026, so this week's ranking stays fair.
+      NEW_OBSTACLES_FROM_WEEK: "0"
     volumes:
       - ./data-testnet:/data
     expose:

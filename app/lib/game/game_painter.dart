@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'dart:ui' as ui show Image;
+import 'dart:ui' as ui show Image, PointMode;
 
 import 'package:flutter/material.dart';
 import 'package:sisyphus_core/sisyphus_core.dart';
@@ -9,6 +9,7 @@ import '../copy.dart';
 import 'game_controller.dart';
 import 'pusher_painter.dart';
 import 'scene.dart';
+import 'scenery.dart';
 
 /// Paints every lane side by side, repainting whenever the game ticks.
 class GamePainter extends CustomPainter {
@@ -21,22 +22,38 @@ class GamePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF0E0C14));
     final lanes = game.lanes;
+    final time = game.clock;
     if (lanes.length == 1) {
+      final lane = lanes.first;
       final w = min(size.width, 480.0);
-      _LanePainter(canvas, Rect.fromLTWH((size.width - w) / 2, 0, w, size.height), lanes.first).paint(
+      final full = Offset.zero & size;
+      final scale = w / laneWidth;
+      // the scenery spans the whole screen, the path only its middle
+      paintBackdrop(canvas, full, cameraY: lane.cameraY, scale: scale, anchorY: size.height * _LanePainter.anchor, time: time);
+      _LanePainter(canvas, Rect.fromLTWH((size.width - w) / 2, 0, w, size.height), lane, time).paint(
           ghosts: overlay.ghosts,
           markers: overlay.markers,
           engravings: overlay.engravings,
           look: overlay.look,
           sprite: overlay.sprite,
           figure: const Color(0xFFEFE6D8));
+      paintAtmosphere(canvas, full, cameraY: lane.cameraY, scale: scale, time: time);
+      _LanePainter(canvas, Rect.fromLTWH((size.width - w) / 2, 0, w, size.height), lane, time).banner();
       return;
     }
     final w = size.width / lanes.length;
     for (final (i, lane) in lanes.indexed) {
-      _LanePainter(canvas, Rect.fromLTWH(i * w, 0, w, size.height), lane).paint(figure: _laneColors[i % 2]);
+      final r = Rect.fromLTWH(i * w, 0, w, size.height);
+      canvas
+        ..save()
+        ..clipRect(r);
+      paintBackdrop(canvas, r,
+          cameraY: lane.cameraY, scale: w / laneWidth, anchorY: size.height * _LanePainter.anchor, time: time);
+      _LanePainter(canvas, r, lane, time).paint(figure: _laneColors[i % 2]);
+      paintAtmosphere(canvas, r, cameraY: lane.cameraY, scale: w / laneWidth, time: time);
+      _LanePainter(canvas, r, lane, time).banner();
+      canvas.restore();
     }
     canvas.drawRect(Rect.fromLTWH(w - 1, 0, 2, size.height), Paint()..color = const Color(0x55000000));
   }
@@ -48,14 +65,15 @@ class GamePainter extends CustomPainter {
 /// Draws one mountain path. World height `y` (meters) maps to the screen so
 /// the stone sits at [_anchor] of the height, following the lane camera.
 class _LanePainter {
-  _LanePainter(this.canvas, this.rect, this.lane)
+  _LanePainter(this.canvas, this.rect, this.lane, this.time)
       : scale = rect.width / laneWidth,
-        anchorY = rect.height * _anchor {
+        anchorY = rect.height * anchor,
+        look = ZoneLook.at(lane.cameraY) {
     lo = lane.cameraY - (rect.height - anchorY) / scale - 1;
     hi = lane.cameraY + anchorY / scale + 1;
   }
 
-  static const _anchor = 0.68;
+  static const anchor = 0.68;
 
   /// Bottom of the score shown over the top of a solo climb.
   static const _hudBottom = 130.0;
@@ -63,6 +81,8 @@ class _LanePainter {
   final Canvas canvas;
   final Rect rect;
   final Lane lane;
+  final double time; // for animation only
+  final ZoneLook look;
   final double scale; // pixels per meter
   final double anchorY;
   late final double lo, hi; // visible height range (m)
@@ -93,8 +113,8 @@ class _LanePainter {
       ..save()
       ..clipRect(rect)
       ..translate(rect.left + sin(climber.t * 83) * quake, cos(climber.t * 71) * quake);
-    _sky();
     _path();
+    _scree();
     _ground();
     _heightTicks();
     _engravings(engravings);
@@ -110,38 +130,99 @@ class _LanePainter {
     canvas.restore();
   }
 
-  /// The sky darkens as you climb: there is no light at the top either.
-  void _sky() {
-    final depth = (lane.cameraY / 600).clamp(0.0, 1.0);
-    final bounds = Rect.fromLTWH(0, 0, w, h);
-    canvas.drawRect(
-      bounds,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color.lerp(const Color(0xFF2B2340), const Color(0xFF0B0A12), depth)!,
-            Color.lerp(const Color(0xFF4A3B4F), const Color(0xFF1A1524), depth)!,
-          ],
-        ).createShader(bounds),
-    );
-  }
-
+  /// The path: a darker band of rock between two jagged cliff walls that
+  /// scroll with the climb.
   void _path() {
-    canvas.drawRect(Rect.fromLTRB(pathLeft, 0, pathRight, h), Paint()..color = const Color(0x7314101A));
-    final cliff = Paint()..color = const Color(0x59000000);
-    canvas
-      ..drawRect(Rect.fromLTRB(0, 0, pathLeft, h), cliff)
-      ..drawRect(Rect.fromLTRB(pathRight, 0, w, h), cliff);
+    canvas.drawRect(
+      Rect.fromLTRB(pathLeft, 0, pathRight, h),
+      Paint()
+        ..shader = LinearGradient(colors: [
+          look.cliff.withValues(alpha: 0.42),
+          look.cliff.withValues(alpha: 0.12),
+          look.cliff.withValues(alpha: 0.42),
+        ]).createShader(Rect.fromLTRB(pathLeft, 0, pathRight, h)),
+    );
+    // faint ledges across the path
+    final ledge = Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: 0.025);
+    for (var m = lo.floor(); m <= hi; m++) {
+      if (noise(m, 5) < 0.6) continue;
+      final sy = toScreen(m + noise(m, 6));
+      final x0 = pathLeft + noise(m, 7) * w * 0.5, len = w * (0.15 + noise(m, 8) * 0.3);
+      canvas.drawRect(Rect.fromLTWH(x0, sy, len, 1.5), ledge);
+    }
+    for (final left in [true, false]) {
+      final wall = Path();
+      final edge = <Offset>[];
+      for (var m = lo.floor() - 1; m <= hi + 1; m++) {
+        final jut = w * (0.035 + 0.03 * noise(m, left ? 1 : 2));
+        edge.add(Offset(left ? jut : w - jut, toScreen(m.toDouble())));
+      }
+      wall.moveTo(left ? 0 : w, edge.first.dy);
+      for (final p in edge) {
+        wall.lineTo(p.dx, p.dy);
+      }
+      wall
+        ..lineTo(left ? 0 : w, edge.last.dy)
+        ..close();
+      final face = Rect.fromLTRB(left ? 0 : w * 0.9, 0, left ? w * 0.1 : w, h);
+      canvas
+        ..drawPath(
+            wall,
+            Paint()
+              ..shader = LinearGradient(
+                begin: left ? Alignment.centerLeft : Alignment.centerRight,
+                end: left ? Alignment.centerRight : Alignment.centerLeft,
+                colors: [Color.lerp(look.cliff, const Color(0xFF000000), 0.5)!, look.cliff],
+              ).createShader(face))
+        ..drawPoints(
+            ui.PointMode.polygon,
+            edge,
+            Paint()
+              ..strokeWidth = 1.5
+              ..color = look.stone.withValues(alpha: 0.35));
+    }
   }
 
   void _ground() {
     final groundY = toScreen(0) + stoneRadius;
     if (groundY >= h) return;
+    final ground = Rect.fromLTRB(0, groundY, w, h);
     canvas
-      ..drawRect(Rect.fromLTRB(0, groundY, w, h), Paint()..color = const Color(0xFF231C2A))
-      ..drawRect(Rect.fromLTWH(0, groundY, w, 2), Paint()..color = const Color(0x40EFE6D8));
+      ..drawRect(
+          ground,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [look.cliff, Color.lerp(look.cliff, const Color(0xFF000000), 0.6)!],
+            ).createShader(ground))
+      ..drawRect(Rect.fromLTWH(0, groundY, w, 2), Paint()..color = look.stone.withValues(alpha: 0.5));
+  }
+
+  /// The name of a zone reached for the first time, fading in and out.
+  void banner() {
+    final z = lane.banner;
+    if (z == null) return;
+    final age = lane.bannerAge;
+    final fade = (min(age / 0.5, (GameController.bannerTime - age) / 0.8)).clamp(0.0, 1.0);
+    canvas
+      ..save()
+      ..translate(rect.left, 0);
+    final y = h * 0.3 - (1 - fade) * 10;
+    canvas.drawRect(
+      Rect.fromCenter(center: Offset(w / 2, y + 8), width: w, height: 86),
+      Paint()
+        ..shader = LinearGradient(colors: [
+          const Color(0x00000000),
+          const Color(0x99000000).withValues(alpha: 0.6 * fade),
+          const Color(0x00000000),
+        ]).createShader(Rect.fromLTWH(0, y - 35, w, 86)),
+    );
+    _text(Copy.zoneName(z), Offset(w / 2, y), look.glow.withValues(alpha: fade),
+        align: TextAlign.center, size: max(20, w * 0.06), bold: true);
+    _text(Copy.zoneLine(z), Offset(w / 2, y + 30), const Color(0xFFEFE6D8).withValues(alpha: 0.85 * fade),
+        align: TextAlign.center, size: max(12, w * 0.034), italic: true);
+    canvas.restore();
   }
 
   /// A tick per meter (one point), a labelled line every 10 m.
@@ -206,23 +287,153 @@ class _LanePainter {
           _rock(obstacle);
         case Gate():
           _gate(obstacle);
+        case Rockfall():
+          _rockfall(obstacle);
       }
     }
   }
 
+  /// A sweeping rock: a rough, shaded slab of stone with a crack or two,
+  /// its own shape every time, casting a shadow on the path.
   void _rock(Rock rock) {
     final cx = rock.xAt(climber.t) * w;
     final rw = rock.width * w, rh = rockThickness * scale;
     final sy = toScreen(rock.y);
+    final id = (rock.y * 97).round();
+    final outline = Path();
+    const corners = 12;
+    for (var i = 0; i < corners; i++) {
+      final a = i / corners * 2 * pi;
+      final bump = 0.82 + 0.22 * noise(id, i);
+      final p = Offset(cx + cos(a) * rw / 2 * bump, sy + sin(a) * rh / 2 * (0.9 + 0.3 * noise(id, i + 20)));
+      i == 0 ? outline.moveTo(p.dx, p.dy) : outline.lineTo(p.dx, p.dy);
+    }
+    outline.close();
+    final box = Rect.fromCenter(center: Offset(cx, sy), width: rw, height: rh);
     canvas
-      ..drawRRect(
-          RRect.fromRectAndRadius(
-              Rect.fromCenter(center: Offset(cx, sy), width: rw, height: rh), Radius.circular(rh / 2)),
-          Paint()..color = const Color(0xFF6D6273))
-      ..drawRRect(
-          RRect.fromRectAndRadius(
-              Rect.fromLTWH(cx - rw / 2 + 3, sy - rh / 2 + 2, rw - 6, rh * 0.35), Radius.circular(rh / 4)),
-          Paint()..color = const Color(0x14FFFFFF));
+      ..drawOval(box.shift(Offset(rw * 0.04, rh * 0.45)).deflate(rh * 0.15),
+          Paint()..color = const Color(0x66000000))
+      ..drawPath(
+          outline,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color.lerp(look.stone, const Color(0xFFFFFFFF), 0.18)!,
+                look.stone,
+                Color.lerp(look.stone, const Color(0xFF000000), 0.55)!,
+              ],
+              stops: const [0, 0.45, 1],
+            ).createShader(box))
+      ..drawPath(
+          outline,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2
+            ..color = const Color(0x59000000));
+    final crack = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1
+      ..color = const Color(0x66000000);
+    for (var c = 0; c < 2; c++) {
+      final x0 = cx + (noise(id, 40 + c) - 0.5) * rw * 0.6;
+      canvas.drawPath(
+          Path()
+            ..moveTo(x0, sy - rh * 0.4)
+            ..lineTo(x0 + (noise(id, 50 + c) - 0.5) * rh, sy)
+            ..lineTo(x0 + (noise(id, 60 + c) - 0.5) * rh * 1.4, sy + rh * 0.3),
+          crack);
+    }
+  }
+
+  /// Loose scree: a stretch of gravel where the push is weak.
+  void _scree() {
+    final m = climber.mountain;
+    if (m.version < 2) return;
+    m.ensure(hi + 1);
+    for (final (from, to) in m.scree) {
+      if (to < lo || from > hi) continue;
+      final top = toScreen(to), bottom = toScreen(from);
+      final band = Rect.fromLTRB(pathLeft, top, pathRight, bottom);
+      canvas.drawRect(
+        band,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              look.stone.withValues(alpha: 0),
+              look.stone.withValues(alpha: 0.32),
+              look.stone.withValues(alpha: 0.32),
+              look.stone.withValues(alpha: 0),
+            ],
+            stops: const [0, 0.15, 0.85, 1],
+          ).createShader(band),
+      );
+      final light = Paint()..color = Color.lerp(look.stone, const Color(0xFFFFFFFF), 0.25)!.withValues(alpha: 0.7);
+      final dark = Paint()..color = Color.lerp(look.stone, const Color(0xFF000000), 0.5)!.withValues(alpha: 0.7);
+      final id = (from * 10).round();
+      for (var i = 0; i < ((to - from) * 26).round(); i++) {
+        final x = pathLeft + noise(id, i) * (pathRight - pathLeft);
+        final y = toScreen(from + noise(id, i + 500) * (to - from));
+        final r = 1.2 + noise(id, i + 900) * 2.6;
+        canvas
+          ..drawCircle(Offset(x, y + r * 0.4), r, dark)
+          ..drawCircle(Offset(x, y), r, light);
+      }
+    }
+  }
+
+  /// A column where rock keeps falling: dust trickles from the top of its
+  /// stretch just before each fall, then the rock tumbles down it.
+  void _rockfall(Rockfall f) {
+    final cx = f.x * w;
+    final top = toScreen(f.y + Rockfall.span / 2), bottom = toScreen(f.y - Rockfall.span / 2);
+    final r = Rockfall.radius * scale;
+    // the scar it has worn into the path
+    canvas.drawRect(
+        Rect.fromLTRB(cx - r * 0.7, top, cx + r * 0.7, bottom),
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [const Color(0x33000000), const Color(0x00000000)],
+          ).createShader(Rect.fromLTRB(cx - r, top, cx + r, bottom)));
+    final u = f.cycle(climber.t);
+    final rock = f.rockAt(climber.t);
+    if (rock == null) {
+      // warning: dust trickling in the last part of the quiet time
+      final warn = ((u - 0.75) / 0.25).clamp(0.0, 1.0);
+      if (warn > 0) {
+        final dust = Paint()..color = Color.lerp(look.stone, const Color(0xFFFFFFFF), 0.3)!.withValues(alpha: 0.8 * warn);
+        for (var i = 0; i < 6; i++) {
+          final fall = ((climber.t * 3 + i / 6) % 1) * r * 4 * warn;
+          canvas.drawCircle(Offset(cx + (noise(i, 77) - 0.5) * r, top + fall), 1.8 + noise(i, 78) * 2, dust);
+        }
+      }
+      return;
+    }
+    final center = Offset(cx, toScreen(rock));
+    canvas
+      ..drawCircle(center.translate(0, r * 0.3), r, Paint()..color = const Color(0x55000000))
+      ..drawCircle(
+          center,
+          r,
+          Paint()
+            ..shader = RadialGradient(
+              center: const Alignment(-0.3, -0.4),
+              colors: [Color.lerp(look.stone, const Color(0xFFFFFFFF), 0.2)!, Color.lerp(look.stone, const Color(0xFF000000), 0.5)!],
+            ).createShader(Rect.fromCircle(center: center, radius: r)));
+    // a streak of motion above it
+    canvas.drawRect(
+        Rect.fromLTRB(cx - r * 0.5, center.dy - r * 3, cx + r * 0.5, center.dy - r * 0.6),
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [look.stone.withValues(alpha: 0), look.stone.withValues(alpha: 0.35)],
+          ).createShader(Rect.fromLTRB(cx, center.dy - r * 3, cx, center.dy)));
   }
 
   /// A wall across the path with one opening; the opening glows so the way
@@ -239,7 +450,7 @@ class _LanePainter {
         ..shader = RadialGradient(colors: [light.withValues(alpha: 0.22), light.withValues(alpha: 0)])
             .createShader(Rect.fromCenter(center: Offset(gx, sy), width: half * 2, height: rh * 3)),
     );
-    final wall = Paint()..color = const Color(0xFF4A4152);
+    final wall = Paint()..color = Color.lerp(look.stone, const Color(0xFF000000), 0.45)!;
     final joint = Paint()..color = const Color(0x66000000);
     final rim = Paint()..color = const Color(0x2EFFFFFF);
     final brick = max(8.0, scale * 0.7);
@@ -327,6 +538,14 @@ class _LanePainter {
   void _stone() {
     final center = Offset(ballX, toScreen(lane.viewY));
     final r = stoneRadius;
+    canvas
+      ..drawCircle(
+          center,
+          r * 1.9,
+          Paint()
+            ..shader = RadialGradient(colors: [look.glow.withValues(alpha: 0.18), look.glow.withValues(alpha: 0)])
+                .createShader(Rect.fromCircle(center: center, radius: r * 1.9)))
+      ..drawCircle(center.translate(r * 0.1, r * 0.25), r, Paint()..color = const Color(0x55000000));
     canvas.drawCircle(
       center,
       r,
@@ -344,6 +563,21 @@ class _LanePainter {
       final a = lane.viewRotation + i * pi * 2 / 3;
       canvas.drawCircle(center + Offset(cos(a), sin(a)) * (r * 0.45), r * 0.18, grain);
     }
+    // specks that turn with the stone, and a rim of the zone's light
+    for (var i = 0; i < 7; i++) {
+      final a = lane.viewRotation * 1.0 + i * 2.39;
+      final d = r * (0.2 + 0.65 * noise(i, 90));
+      canvas.drawCircle(center + Offset(cos(a), sin(a)) * d, max(0.8, r * 0.05), Paint()..color = const Color(0x553C3024));
+    }
+    canvas.drawArc(
+        Rect.fromCircle(center: center, radius: r - 1),
+        -pi * 0.95,
+        pi * 0.7,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = max(1.5, r * 0.1)
+          ..color = look.glow.withValues(alpha: 0.45));
   }
 
   /// The will as a ring around the stone: it empties while nobody pushes and

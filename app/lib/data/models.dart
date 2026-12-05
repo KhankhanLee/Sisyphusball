@@ -10,7 +10,8 @@ class ServerSettings {
       this.nicknames = false,
       this.shop = false,
       this.week = 0,
-      this.weekEndsAt});
+      this.weekEndsAt,
+      this.mountainVersion = 1});
 
   ServerSettings.fromJson(Map<String, dynamic> j)
       : sandbox = j['sandbox'] as bool? ?? true,
@@ -20,6 +21,7 @@ class ServerSettings {
         nicknames = j['nicknames'] as bool? ?? false,
         shop = j['shop'] as bool? ?? false,
         week = j['week'] as int? ?? 0,
+        mountainVersion = j['mountainVersion'] as int? ?? 1,
         weekEndsAt = _time(j['weekEndsAt']);
 
   final bool sandbox;
@@ -28,6 +30,9 @@ class ServerSettings {
   /// This week's mountain.
   final int seed;
   final int week;
+
+  /// Which kind of mountain this week's is (see latestMountainVersion).
+  final int mountainVersion;
 
   /// When a new mountain replaces it; null if it never changes.
   final DateTime? weekEndsAt;
@@ -209,18 +214,26 @@ class Carving {
 
 /// The week's best verified climb, played back beside the player's own.
 class GhostRun {
-  const GhostRun({required this.username, required this.score, required this.seed, required this.frames, required this.inputs});
+  const GhostRun(
+      {required this.username,
+      required this.score,
+      required this.seed,
+      this.version = 1,
+      required this.frames,
+      required this.inputs});
 
   GhostRun.fromJson(Map<String, dynamic> j)
       : username = j['username'] as String,
         score = j['score'] as int,
         seed = j['seed'] as int,
+        version = j['version'] as int? ?? 1,
         frames = j['frames'] as int,
         inputs = (j['inputs'] as List).cast<int>();
 
   final String username;
   final int score;
   final int seed;
+  final int version;
   final int frames;
   final List<int> inputs;
 }
