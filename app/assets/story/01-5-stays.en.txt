@@ -1,0 +1,42 @@
+# title: Chapter 1 · What Falls, Stays — V. What Stays
+# unlock: total 800
+@cast seorin Seorin
+@cast sea Sea
+@cast pip Pip
+@cast gravel Gravel
+@cast bram Bram
+
+@bg landing
+@left sea
+@right pip
+Pip: Here. For you. For the warehouse.
+> The notched stone. Pip holds it out with both hands.
+Sea: Pip, this is worth more than everything you saved today.
+Pip: That's why it's a thank-you.
+@right gravel
+Gravel: I want it on record that I objected.
+@left seorin
+Seorin: Noted.
+@right gravel
+Gravel: ...And that I didn't stop her. Also noted.
+
+@right bram
+> Back at the Landing, Sea sets the stone on the table.
+@left sea
+Sea: Someone counted every meter on this. Long before the first record.
+Sea: This mountain is made of old boulders.
+> Bram's face goes still, just for a moment.
+Bram: ...Long day. Go get some sleep.
+> A letter waits on the board, closed with a seal of ink and paper: the Archivists.
+Sea: "We hear you found something old."
+@left seorin
+Seorin: News travels fast.
+@left sea
+Sea: Faster than boulders.
+
+@right sea
+@left seorin
+Seorin: Morrow's back at the bottom.
+Sea: That's a different boulder.
+Seorin: It remembers the way.
+> Sea doesn't argue. Not this time.

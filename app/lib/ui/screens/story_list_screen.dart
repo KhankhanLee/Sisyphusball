@@ -89,6 +89,7 @@ class _ChapterRow extends StatelessWidget {
 String _rule(Unlock u) => switch (u) {
       RunsUnlock(:final runs) => Copy.unlockRule(runs: runs),
       BestUnlock(:final meters) => Copy.unlockRule(best: meters),
+      TotalUnlock(:final meters) => Copy.unlockRule(total: meters),
       FeatUnlock(:final featId) => Copy.unlockRule(feat: featId),
       StartUnlock() => Copy.unlockRule(),
     };

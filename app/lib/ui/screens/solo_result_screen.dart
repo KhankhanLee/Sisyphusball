@@ -19,6 +19,7 @@ class SoloResultScreen extends StatelessWidget {
     required this.standing,
     required this.players,
     required this.refrain,
+    this.companion,
     required this.onAgain,
     required this.onHallOfFame,
     required this.onHome,
@@ -35,6 +36,9 @@ class SoloResultScreen extends StatelessWidget {
   final Standing standing;
   final int players;
   final String refrain;
+
+  /// Who comments on the climb, with their line and picture.
+  final ({String name, String line, String avatar})? companion;
   final VoidCallback onAgain, onHallOfFame, onHome;
 
   /// Shown when set: carving words at this climb's height costs this much π.
@@ -57,6 +61,7 @@ class SoloResultScreen extends StatelessWidget {
     final rank = standing.rank;
     return Panel(children: [
       Text(refrain, textAlign: TextAlign.center, style: TextStyles.refrain),
+      if (companion case final c?) _CompanionLine(name: c.name, line: c.line, avatar: c.avatar),
       const SizedBox(height: 10),
       TweenAnimationBuilder<int>(
         tween: IntTween(begin: 0, end: score),
@@ -142,4 +147,39 @@ class _TierCard extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// A companion's word on the climb: a small round picture, a name, a line.
+class _CompanionLine extends StatelessWidget {
+  const _CompanionLine({required this.name, required this.line, required this.avatar});
+
+  final String name, line, avatar;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          ClipOval(
+            child: Container(
+              width: 38,
+              height: 38,
+              color: const Color(0xFF241D33),
+              child: Image.asset(avatar,
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0, -0.92),
+                  errorBuilder: (_, __, ___) => const Icon(Icons.person, color: Palette.muted)),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: '$name  ', style: const TextStyle(fontWeight: FontWeight.w800, color: Palette.accent)),
+                TextSpan(text: line, style: const TextStyle(color: Palette.ink)),
+              ]),
+              style: const TextStyle(fontSize: 13, height: 1.4),
+            ),
+          ),
+        ]),
+      );
 }

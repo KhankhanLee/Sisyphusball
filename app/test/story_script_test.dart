@@ -49,5 +49,8 @@ void main() {
     expect(open('best 10', best: 10), isTrue);
     expect(open('feat wall', feats: {'wall'}), isTrue);
     expect(open('nonsense'), isTrue, reason: 'an unknown rule opens from the start');
+    expect(Unlock.parse('total 300').isOpen(runs: 9, best: 99, feats: const {}, total: 299), isFalse);
+    expect(Unlock.parse('total 300').isOpen(runs: 9, best: 99, feats: const {}, total: 300), isTrue,
+        reason: 'lifetime meters: they never reset');
   });
 }

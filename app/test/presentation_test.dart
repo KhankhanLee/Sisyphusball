@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sisyphus_core/sisyphus_core.dart';
@@ -7,6 +9,7 @@ import 'package:sisyphusball/events.dart';
 import 'package:sisyphusball/game/game_controller.dart';
 import 'package:sisyphusball/models/player_model.dart';
 import 'package:sisyphusball/models/presence_model.dart';
+import 'package:sisyphusball/models/screen_model.dart';
 import 'package:sisyphusball/ui/screens/huds.dart';
 import 'package:sisyphusball/ui/screens/opening_screen.dart';
 
@@ -43,6 +46,30 @@ void main() {
     }
     expect(sawBest, isTrue, reason: 'passed 8 m');
     expect(sawRank, isTrue, reason: 'reached 10 m: ${tiers[1].name}');
+  });
+
+  test('a companion speaks after each solo climb: about a crash, a letting go, a record, or a bad streak', () {
+    final screens = ScreenModel(random: Random(3));
+    void climb({bool gaveUp = false, bool best = false}) {
+      screens.onEvent(RunEnded(GameMode.solo, const [5], const [], [gaveUp]));
+      screens.onEvent(RunRecorded(RunResult(score: 5, isBest: best)));
+    }
+
+    climb();
+    expect(screens.companionMood, 'crash');
+    climb(gaveUp: true);
+    expect(screens.companionMood, 'gaveUp');
+    climb();
+    expect(screens.companionMood, 'struggling', reason: 'three climbs in a row without a record');
+    climb(best: true);
+    expect(screens.companionMood, 'best');
+    climb();
+    expect(screens.companionMood, 'crash', reason: 'a record ends the streak');
+    for (final who in ['seorin', 'sea']) {
+      for (final mood in ['crash', 'gaveUp', 'best', 'struggling']) {
+        expect(Copy.companionLines(who, mood), hasLength(2));
+      }
+    }
   });
 }
 

@@ -57,7 +57,8 @@ abstract final class Copy {
   static String get skip => _t('Skip  »', '건너뛰기  »');
   static String storyHint(int unread) => unread > 0 ? _t('$unread new', '새 장 $unread개') : _t('Chapters', '장 목록');
   static String readChapter(String title) => _t('New chapter: $title', '새 장: $title');
-  static String unlockRule({String? start, int? runs, int? best, String? feat}) {
+  static String unlockRule({String? start, int? runs, int? best, int? total, String? feat}) {
+    if (total != null) return _t('Push ${_n(total)}m in all', '누적 ${_n(total)}m를 밀면');
     if (runs != null) return runs == 1 ? _t('Finish a climb', '등반을 한 번 마치면') : _t('Finish $runs climbs', '등반을 $runs번 마치면');
     if (best != null) return _t('Reach ${best}m (${tierName(tierFor(best))})', '${best}m에 닿으면 (${tierName(tierFor(best))})');
     if (feat != null) {
@@ -299,6 +300,37 @@ abstract final class Copy {
   static String get back => _t('Back', '뒤로');
 
   static String timesPushed(int n) => _t(n == 1 ? 'pushed once' : 'pushed $n times', '$n번 밀었음');
+
+  // companions: Seorin and Sea comment on the climb that just ended
+  static String companionName(String who) => who == 'sea' ? _t('Sea', '세아') : _t('Seorin', '서린');
+
+  /// Lines for [who] ('seorin' or 'sea') after a climb that ended [how]:
+  /// crash, gaveUp, best or struggling (three short climbs in a row).
+  static List<String> companionLines(String who, String how) {
+    final ko = _ko;
+    return switch ((who, how)) {
+      ('seorin', 'best') => ko ? ['어제보다 높아. 좋아.', '가까워졌어. 계속 가자.'] : ['Higher than yesterday. Good.', 'Closer. Keep moving.'],
+      ('sea', 'best') => ko
+          ? ['신기록. 통계적으로, 내 덕이야.', '0에 더 가까워. 그래도 0은 아니야.']
+          : ['New record. Statistically, you\'re welcome.', 'Closer to zero. Still not zero.'],
+      ('seorin', 'gaveUp') => ko
+          ? ['손을 놓았네. 그럴 때도 있어. 다시 들자.', '거기서 너무 오래 멈춰 있지 마.']
+          : ['You let go. It happens. Pick it up again.', 'Don\'t stand still too long up there.'],
+      ('sea', 'gaveUp') => ko
+          ? ['이 산에서 기다리는 건 공짜가 아니야. 확인했어.', '산보다 의지가 먼저 닳아.']
+          : ['Waiting isn\'t free on this mountain. I checked.', 'The will runs out faster than the mountain does.'],
+      ('seorin', 'struggling') => ko
+          ? ['숨 쉬어. 그리고 밀어.', '산은 어디 안 가. 우리도.']
+          : ['Breathe. Then push.', 'The mountain isn\'t going anywhere. Neither are we.'],
+      ('sea', 'struggling') => ko
+          ? ['좋아. 좋아. 산이 그냥 예의가 없는 거야.', '세 번 연속. 평가하는 거 아니야. 그래프 그리는 중이야.']
+          : ['Okay. Okay. The mountain is just being rude.', 'Three in a row. I\'m not judging. I\'m graphing.'],
+      ('sea', _) => ko
+          ? ['북쪽 면에서 날아온 궤적. 적어 둘게.', '위에 누가 놓친 거야. 기록해 둠.']
+          : ['Trajectory from the north face. I\'m writing that down.', 'Someone above us lost that one. Noted.'],
+      _ => ko ? ['그럼, 다시.', '숫자를 잃은 거야. 길은 아니고.'] : ['Again, then.', 'We lose the number. Not the way.'],
+    };
+  }
 
   // the opening, on the very first launch
   static List<String> get openingLines => _ko
