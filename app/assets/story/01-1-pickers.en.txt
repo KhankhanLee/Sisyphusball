@@ -1,0 +1,46 @@
+# title: Chapter 1 · What Falls, Stays — I. The Pickers
+# unlock: total 300
+@cast seorin Seorin
+@cast sea Sea
+@cast pip Pip
+@cast gravel Gravel
+
+@bg cliffs
+> A Seed with more rockfall than usual.
+> Down the path comes a cart, and the people who sweep the fallen into it.
+@left seorin
+@right sea
+Sea: Third rockfall this hour. Someone up there is having a terrible week.
+Seorin: Then the path is clear for a while.
+Sea: That's a horrible way to see it.
+Seorin: It's an accurate one.
+
+@right pip
+Pip: Excuse me — debris coming through! Mind the cart!
+> The cart rattles past. Sea's notebook goes with it.
+@right sea
+Sea: Hey. My notebook. Put it down.
+@right pip
+Pip: Rule of the Slope — if it fell, it's ours.
+@right sea
+Sea: That notebook didn't fall. You took it.
+Seorin: Technically, you dropped it.
+Sea: Whose side are you on?
+Seorin: Morrow's.
+@right pip
+Pip: I like her.
+
+@right gravel
+Gravel: Pip. What did I say about picking things up that are still warm?
+Pip: That they're worth more?
+Gravel: ...That we ask first. Then we charge.
+@right sea
+Sea: Three Seeds of notes are in there. Every rockfall, every angle.
+@right gravel
+Gravel: Then it's valuable. Come by the yard. We'll talk.
+> The Reclaimers roll on down the mountain, singing about scrap.
+@right sea
+Sea: Seorin.
+Seorin: I know. We should keep moving.
+Sea: Toward the yard.
+Seorin: Toward the yard.

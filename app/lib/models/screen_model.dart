@@ -23,6 +23,12 @@ class ScreenModel extends ChangeNotifier implements Observer<AppEvent> {
   List<int> lastScores = const [0];
   String refrain = '';
 
+  /// Who comments on the last solo climb ('seorin' or 'sea'), on what
+  /// ('crash', 'gaveUp', 'best', 'struggling'), and which of their lines.
+  String companion = 'seorin', companionMood = 'crash';
+  int companionLine = 0;
+  int _short = 0; // solo climbs in a row that set no record
+
   /// The recorded result of the last solo climb; null while it is recorded.
   RunResult? lastResult;
 
@@ -45,11 +51,21 @@ class ScreenModel extends ChangeNotifier implements Observer<AppEvent> {
         screen = mode == GameMode.versus ? Screen.versus : Screen.solo;
       case RunEnded(:final mode, :final scores, :final gaveUp):
         lastScores = scores;
+        if (mode == GameMode.solo) {
+          _short++;
+          companion = _random.nextBool() ? 'seorin' : 'sea';
+          companionMood = gaveUp.firstOrNull == true ? 'gaveUp' : (_short >= 3 ? 'struggling' : 'crash');
+          companionLine = _random.nextInt(2);
+        }
         final lines = mode == GameMode.solo && gaveUp.firstOrNull == true ? Copy.gaveUpRefrains : Copy.refrains;
         refrain = lines[_random.nextInt(lines.length)];
         screen = mode == GameMode.versus ? Screen.versusResult : Screen.soloResult;
       case RunRecorded(:final result):
         lastResult = result;
+        if (result.isBest) {
+          _short = 0;
+          companionMood = 'best';
+        }
       default:
         return;
     }

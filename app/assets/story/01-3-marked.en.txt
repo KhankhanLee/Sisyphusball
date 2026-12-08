@@ -1,0 +1,44 @@
+# title: Chapter 1 · What Falls, Stays — III. The Marked Stone
+# unlock: total 500
+@cast seorin Seorin
+@cast sea Sea
+@cast pip Pip
+@cast gravel Gravel
+
+@bg landing
+> Among the scrap in the warehouse, Pip finds a piece of boulder unlike the rest.
+@left sea
+@right pip
+Pip: Look. Little lines. One, two, three... all the way down.
+Sea: Notches. One every meter.
+@left seorin
+Seorin: Someone counted.
+Pip: Someone counted every single meter. By hand. With a rock.
+@right gravel
+Gravel: Which makes it rare, which makes it expensive. The Archivists pay for anything old.
+@right pip
+Pip: You can't sell it. Somebody counted those.
+@right gravel
+Gravel: Somebody counts everything, kid. That's what the mountain is for.
+
+@left sea
+@right pip
+Sea: Let me see it.
+> Sea turns the stone in her hands. Her face goes still.
+Sea: The weathering is wrong. This is older than any Seed on record.
+@left seorin
+Seorin: How much older?
+@left sea
+Sea: Older than the records. Which shouldn't be possible.
+@right gravel
+Gravel: Then it's priceless. Even better.
+
+> Far above, a long, low rumble. Then voices, many of them, pushing together.
+@right pip
+Pip: The Ascendants. They're doing one of their big pushes again.
+@left seorin
+Seorin: ...That many, at once?
+@right gravel
+Gravel: Every boulder they lose comes down here eventually. Good for business.
+@left sea
+Sea: Good for business until it lands on the business.

@@ -1,8 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+
+import 'package:sisyphus_core/sisyphus_core.dart' show laneWidth;
 
 import '../../copy.dart';
+import '../../game/scenery.dart';
 import '../../story/story_library.dart';
 import '../../story/story_script.dart';
 import '../theme.dart';
@@ -34,7 +38,9 @@ class StoryScreen extends StatefulWidget {
   State<StoryScreen> createState() => _StoryScreenState();
 }
 
-class _StoryScreenState extends State<StoryScreen> {
+class _StoryScreenState extends State<StoryScreen> with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
+  double _clock = 0; // drives the scenery's drifting particles
   int _beat = -1; // index of the line on screen
   String? _bg, _left, _right, _panel;
   Beat? _line;
@@ -46,11 +52,16 @@ class _StoryScreenState extends State<StoryScreen> {
   @override
   void initState() {
     super.initState();
+    _ticker = createTicker((elapsed) {
+      if (_bg != null && _sceneHeights.containsKey(_bg)) setState(() => _clock = elapsed.inMicroseconds / 1e6);
+    })
+      ..start();
     _next();
   }
 
   @override
   void dispose() {
+    _ticker.dispose();
     _typing?.cancel();
     super.dispose();
   }
@@ -127,7 +138,10 @@ class _StoryScreenState extends State<StoryScreen> {
       child: ColoredBox(
         color: const Color(0xFF0B0A12),
         child: Stack(fit: StackFit.expand, children: [
-          if (bg != null) Image.asset(bg, fit: BoxFit.cover),
+          if (bg != null)
+            Image.asset(bg, fit: BoxFit.cover)
+          else if (_bg != null && _sceneHeights.containsKey(_bg))
+            CustomPaint(painter: _Scenery(_sceneHeights[_bg]!, _clock)),
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -174,6 +188,35 @@ class _StoryScreenState extends State<StoryScreen> {
       ),
     );
   }
+}
+
+/// Backgrounds without a picture: the mountain's own scenery at a height.
+/// `landing` is the shelter on the mountainside, at dusk.
+const _sceneHeights = {
+  'landing': 30.0,
+  'foothills': 8.0,
+  'cliffs': 80.0,
+  'clouds': 160.0,
+  'starfield': 320.0,
+  'nosummit': 560.0,
+};
+
+class _Scenery extends CustomPainter {
+  _Scenery(this.height, this.time);
+
+  final double height;
+  final double time;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final area = Offset.zero & size;
+    final scale = (size.width < 480 ? size.width : 480) / laneWidth;
+    paintBackdrop(canvas, area, cameraY: height, scale: scale, anchorY: size.height * 0.68, time: time);
+    paintAtmosphere(canvas, area, cameraY: height, scale: scale, time: time);
+  }
+
+  @override
+  bool shouldRepaint(_Scenery old) => old.height != height || old.time != time;
 }
 
 class _Figure extends StatelessWidget {

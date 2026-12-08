@@ -1,0 +1,32 @@
+# title: Chapter 1 · What Falls, Stays — IV. Hitting It on Purpose
+# unlock: total 650
+@cast seorin Seorin
+@cast sea Sea
+@cast pip Pip
+@cast gravel Gravel
+
+@bg cliffs
+> It starts with one boulder. Then it hits another. Then another.
+> A chain of rockfall, coming down the mountain, straight at the Reclaimers' warehouse.
+@left seorin
+@right pip
+Pip: The warehouse— everything's in there— the stone—
+@right gravel
+Gravel: Pip, get away from the door!
+@right sea
+Sea: There's one way. If Morrow hits the lead boulder at the right point, we turn the whole chain.
+Seorin: Where?
+Sea: I'm calculating—
+> Seorin is already pushing.
+Sea: Seorin, I haven't finished—
+Seorin: Then finish faster.
+Sea: If we hit it there, we lose everything we've climbed.
+Seorin: We lose the number.
+> For one breath, Sea says nothing.
+Sea: ...Two meters left of the scar. Now.
+Seorin: Now.
+
+> Morrow meets the falling rock exactly where Sea called it.
+> The chain bends away from the warehouse and thunders off into the empty slope.
+> And everything they climbed rolls back to zero.
+> This time, they chose it.

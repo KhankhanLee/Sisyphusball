@@ -265,6 +265,11 @@ class _GameShellState extends State<GameShell> {
             standing: s.player.standing,
             players: s.leaderboard.stats.players,
             refrain: s.screens.refrain,
+            companion: (
+              name: Copy.companionName(s.screens.companion),
+              line: Copy.companionLines(s.screens.companion, s.screens.companionMood)[s.screens.companionLine],
+              avatar: s.screens.companion == 'sea' ? 'assets/story/portraits/sea.webp' : portraitAsset(_sisypheSkin),
+            ),
             onAgain: () => _play(GameMode.solo),
             onHallOfFame: s.screens.openHallOfFame,
             onHome: _home,
@@ -299,7 +304,7 @@ class _GameShellState extends State<GameShell> {
                 key: ValueKey(chapter.id),
                 chapter: chapter,
                 library: s.story,
-                fallbackPortraits: {'sisyphe': portraitAsset(_sisypheSkin)},
+                fallbackPortraits: {'seorin': portraitAsset(_sisypheSkin), 'sisyphe': portraitAsset(_sisypheSkin)},
                 onDone: () {
                   s.story.markRead(chapter);
                   s.screens.closeChapter();

@@ -51,7 +51,8 @@ class StoryLibrary extends ChangeNotifier {
   static String _pick(Map<String, String> variants, String lang) =>
       variants[lang] ?? variants['en'] ?? variants[''] ?? variants.values.first;
 
-  bool isOpen(Chapter c, Standing s) => c.unlock.isOpen(runs: s.runs, best: s.best, feats: s.feats);
+  bool isOpen(Chapter c, Standing s) =>
+      c.unlock.isOpen(runs: s.runs, best: s.best, feats: s.feats, total: s.totalMeters);
 
   bool isRead(Chapter c) => _read.contains(c.id);
 

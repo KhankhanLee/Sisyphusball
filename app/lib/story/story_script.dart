@@ -2,7 +2,7 @@
 ///
 /// ```text
 /// # title: The Verdict          chapter title (shown in the list)
-/// # unlock: best 10             when it opens: start | runs N | best N | feat ID
+/// # unlock: total 300           when it opens: start | runs N | best N | total N | feat ID
 /// @cast hermes Hermes           a portrait id and the name it speaks under
 /// @bg night-mountain            background picture (assets/story/backgrounds)
 /// @left sisyphe                 portrait on the left (assets/story/portraits)
@@ -23,40 +23,49 @@ sealed class Unlock {
     final n = parts.length > 1 ? int.tryParse(parts[1]) : null;
     return switch (parts.first.toLowerCase()) {
       'runs' when n != null => RunsUnlock(n),
+      'total' when n != null => TotalUnlock(n),
       'best' when n != null => BestUnlock(n),
       'feat' when parts.length > 1 => FeatUnlock(parts[1]),
       _ => const StartUnlock(),
     };
   }
 
-  bool isOpen({required int runs, required int best, required Set<String> feats});
+  bool isOpen({required int runs, required int best, required Set<String> feats, int total = 0});
 }
 
 class StartUnlock extends Unlock {
   const StartUnlock();
   @override
-  bool isOpen({required int runs, required int best, required Set<String> feats}) => true;
+  bool isOpen({required int runs, required int best, required Set<String> feats, int total = 0}) => true;
 }
 
 class RunsUnlock extends Unlock {
   const RunsUnlock(this.runs);
   final int runs;
   @override
-  bool isOpen({required int runs, required int best, required Set<String> feats}) => runs >= this.runs;
+  bool isOpen({required int runs, required int best, required Set<String> feats, int total = 0}) => runs >= this.runs;
 }
 
 class BestUnlock extends Unlock {
   const BestUnlock(this.meters);
   final int meters;
   @override
-  bool isOpen({required int runs, required int best, required Set<String> feats}) => best >= meters;
+  bool isOpen({required int runs, required int best, required Set<String> feats, int total = 0}) => best >= meters;
+}
+
+/// Opens with the lifetime distance pushed: it never resets, as the climbs do.
+class TotalUnlock extends Unlock {
+  const TotalUnlock(this.meters);
+  final int meters;
+  @override
+  bool isOpen({required int runs, required int best, required Set<String> feats, int total = 0}) => total >= meters;
 }
 
 class FeatUnlock extends Unlock {
   const FeatUnlock(this.featId);
   final String featId;
   @override
-  bool isOpen({required int runs, required int best, required Set<String> feats}) => feats.contains(featId);
+  bool isOpen({required int runs, required int best, required Set<String> feats, int total = 0}) => feats.contains(featId);
 }
 
 /// One step of a chapter.
