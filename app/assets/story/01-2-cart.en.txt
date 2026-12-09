@@ -6,38 +6,38 @@
 @cast gravel Gravel
 
 @bg landing
-> The Reclaimers' yard: a hollow in the mountain, filled with everything the mountain has dropped.
+> The Reclaimers' yard: a hollow in the mountainside, piled with everything the mountain has ever dropped.
 @left sea
 @right gravel
-Gravel: Nothing on this mountain is garbage. Just inventory without a buyer.
-Sea: And my notebook is inventory.
+Gravel: Nothing on this mountain is garbage. Just stock nobody's bought yet.
+Sea: So my notebook is stock.
 Gravel: Your notebook is leverage. Different shelf.
-Gravel: Here's the deal. That cart goes up to the warehouse. You push it, you get your book.
+Gravel: Here's the deal. Push that cart up to the warehouse, and the book is yours.
 @left seorin
-Seorin: That's a cart full of boulders.
+Seorin: That cart is full of boulders.
 Gravel: Pieces of boulders. Much lighter. Emotionally.
 
 @bg cliffs
-> The cart is heavier than any boulder they have pushed. It moves like it has an opinion.
+> The cart is heavier than any stone they have pushed. It moves like it has opinions.
 @left seorin
 @right sea
-Sea: If we lose this one, it doesn't just reset us. It resets everyone below.
+Sea: If we lose this, it doesn't just reset us. It resets everyone below us.
 Seorin: Then we don't lose it.
 Sea: That's not a plan.
 Seorin: It's most of one.
 > Meter by meter. The cart creaks. Sea counts. Seorin pushes.
 @right pip
-Pip: You're actually doing it. Nobody actually does it.
+Pip: You're really doing it. Nobody really does it.
 @right sea
-Sea: Your boss said that's the deal.
+Sea: Your boss said that was the deal.
 @right pip
 Pip: Gravel says a lot of things.
 
 @bg landing
 @right gravel
 Gravel: Huh. All the way up.
-Gravel: Fine. One notebook. Slightly used. No refunds.
+Gravel: Fine. One notebook. Lightly used. No refunds.
 @right sea
-Sea: It's MY notebook.
+Sea: It's MY notebook!
 Seorin: She means thank you.
 Sea: I do not mean thank you.

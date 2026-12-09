@@ -11,8 +11,9 @@ void main() {
 
   test('Look.fromJson falls back to the standard look for anything unknown or mismatched', () {
     expect(Look.fromJson({'character': 'her', 'skin': 'her-lilac'}).skinId, 'her-lilac');
-    expect(Look.fromJson({'character': 'him', 'skin': 'her-lilac'}).skinId, Look.standard.skinId);
+    expect(Look.fromJson({'character': 'sea', 'skin': 'her-lilac'}).skinId, Look.standard.skinId);
+    expect(Look.fromJson({'character': 'him', 'skin': 'him-exile'}).skinId, 'her-exile', reason: 'Sisyphus is gone');
     expect(Look.fromJson({'character': 'x', 'skin': 'y'}).characterId, defaultCharacterId);
-    expect(Look.fromJson(null).skinId, 'him-exile');
+    expect(Look.fromJson(null).skinId, 'her-exile');
   });
 }

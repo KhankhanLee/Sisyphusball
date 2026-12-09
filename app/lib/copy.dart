@@ -113,16 +113,14 @@ abstract final class Copy {
   };
 
   // characters and skins
-  static String characterName(Character c) => _ko ? (c.id == 'her' ? '시시페' : '시시포스') : c.name;
+  static String characterName(Character c) => _ko ? (c.id == 'sea' ? '세아' : '서린') : c.name;
   static String skinName(Skin s) => _ko ? (_skinKo[s.id]?.$1 ?? s.name) : s.name;
   static String skinBlurb(Skin s) => _ko ? (_skinKo[s.id]?.$2 ?? s.blurb) : s.blurb;
   static const _skinKo = {
-    'him-exile': ('유배', '형을 선고받을 때 입은 튜닉.'),
-    'him-marble': ('대리석', '그를 보낸 신들처럼 깎였다.'),
-    'him-ember': ('잉걸불', '타르타로스의 열기가 아직 남아 있다.'),
-    'him-dust': ('먼지', '천 미터가 그에게 스며들었다.'),
-    'him-night': ('밤', '일곱 번의 새벽, 같은 돌.'),
-    'him-laurel': ('월계관', '한 주 동안의 왕관. 돌은 눈치채지 못했다.'),
+    'sea-analyst': ('분석가', '왜인지 알고 싶어 한다. 그래도 민다.'),
+    'sea-dust': ('먼지', '천 미터가 코트에 배어들었다.'),
+    'sea-night': ('밤', '일곱 번의 새벽, 같은 돌.'),
+    'sea-laurel': ('월계관', '한 주짜리 왕관. 돌은 알아채지 못했다.'),
     'her-exile': ('유배', '유배될 때 입은 옷.'),
     'her-starlight': ('별빛', '없는 정상을 위해 차려입었다.'),
     'her-lilac': ('라일락', '짧은 유예. 오래가지 않는다.'),
@@ -311,7 +309,7 @@ abstract final class Copy {
     return switch ((who, how)) {
       ('seorin', 'best') => ko ? ['어제보다 높아. 좋아.', '가까워졌어. 계속 가자.'] : ['Higher than yesterday. Good.', 'Closer. Keep moving.'],
       ('sea', 'best') => ko
-          ? ['신기록. 통계적으로, 내 덕이야.', '0에 더 가까워. 그래도 0은 아니야.']
+          ? ['신기록. 통계적으로 보면 내 덕이야.', '해발 0에 조금 가까워졌어. 아직 0은 아니지만.']
           : ['New record. Statistically, you\'re welcome.', 'Closer to zero. Still not zero.'],
       ('seorin', 'gaveUp') => ko
           ? ['손을 놓았네. 그럴 때도 있어. 다시 들자.', '거기서 너무 오래 멈춰 있지 마.']
@@ -323,12 +321,12 @@ abstract final class Copy {
           ? ['숨 쉬어. 그리고 밀어.', '산은 어디 안 가. 우리도.']
           : ['Breathe. Then push.', 'The mountain isn\'t going anywhere. Neither are we.'],
       ('sea', 'struggling') => ko
-          ? ['좋아. 좋아. 산이 그냥 예의가 없는 거야.', '세 번 연속. 평가하는 거 아니야. 그래프 그리는 중이야.']
+          ? ['괜찮아, 괜찮아. 산이 무례한 거야.', '세 번 연속이네. 뭐라는 거 아니야. 그래프 그리는 중이야.']
           : ['Okay. Okay. The mountain is just being rude.', 'Three in a row. I\'m not judging. I\'m graphing.'],
       ('sea', _) => ko
-          ? ['북쪽 면에서 날아온 궤적. 적어 둘게.', '위에 누가 놓친 거야. 기록해 둠.']
+          ? ['북쪽 사면에서 굴러온 궤적이야. 적어 둘게.', '위에서 누가 놓친 거야. 기록해 둘게.']
           : ['Trajectory from the north face. I\'m writing that down.', 'Someone above us lost that one. Noted.'],
-      _ => ko ? ['그럼, 다시.', '숫자를 잃은 거야. 길은 아니고.'] : ['Again, then.', 'We lose the number. Not the way.'],
+      _ => ko ? ['그럼, 다시.', '잃은 건 숫자야. 길이 아니고.'] : ['Again, then.', 'We lose the number. Not the way.'],
     };
   }
 

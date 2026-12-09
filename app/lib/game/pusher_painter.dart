@@ -4,7 +4,7 @@ import 'dart:ui' as ui show Image;
 
 import 'package:sisyphus_core/sisyphus_core.dart';
 
-/// Draws Sisyphus (or Sisyphe) leaning into the stone from below.
+/// Draws the pusher (Seorin or Sea) leaning into the stone from below.
 ///
 /// [x] is the stone's centre line, [top] the bottom of the stone (where the
 /// hands are) and [s] the figure's size unit in pixels. With a [look] the
@@ -156,4 +156,13 @@ void _paintSprite(Canvas canvas,
     dst,
     Paint()..filterQuality = FilterQuality.medium,
   );
+  // Skins that recolor another's art wash its picture in their tint.
+  final tint = look.skin.tint;
+  if (tint != null) {
+    canvas
+      ..saveLayer(dst, Paint())
+      ..drawImageRect(sprite, Rect.fromLTWH(0, 0, sprite.width.toDouble(), sprite.height.toDouble()), dst, Paint())
+      ..drawRect(dst, Paint()..color = Color(tint)..blendMode = BlendMode.srcATop)
+      ..restore();
+  }
 }

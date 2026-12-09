@@ -78,8 +78,9 @@ void main() {
     addTearDown(tester.view.reset);
     final looks = LookModel();
     await tester.pumpWidget(screen(looks));
-    expect(find.text('Sisyphus'), findsOneWidget);
-    expect(find.text('Sisyphe'), findsOneWidget);
+    expect(find.text('Seorin'), findsOneWidget);
+    expect(find.text('Sea'), findsOneWidget);
+    expect(find.text('Sisyphus'), findsNothing);
     expect(find.text('Wearing'), findsOneWidget); // Exile, free
     final buy = find.widgetWithText(FilledButton, '1π').first;
     expect(tester.widget<FilledButton>(buy).onPressed, isNull, reason: 'shop closed');
@@ -89,7 +90,7 @@ void main() {
     await tester.pumpWidget(screen(looks, onBuy: (s) => bought.add(s.id)));
     await tester.ensureVisible(find.widgetWithText(FilledButton, '1π').first);
     await tester.tap(find.widgetWithText(FilledButton, '1π').first);
-    expect(bought, ['him-marble']);
+    expect(bought, ['her-starlight']);
   });
 
   testWidgets('owned skins can be worn; switching character shows its skins', (tester) async {
@@ -99,12 +100,12 @@ void main() {
     addTearDown(tester.view.reset);
     final looks = LookModel()
       ..apply({
-        'look': {'character': 'him', 'skin': 'him-exile'},
+        'look': {'character': 'sea', 'skin': 'sea-analyst'},
         'owned': ['her-lilac'],
       });
     final worn = <String>[];
     await tester.pumpWidget(screen(looks, onWear: (s) => worn.add(s.id)));
-    await tester.tap(find.text('Sisyphe'));
+    await tester.tap(find.text('Seorin'));
     await tester.pump();
     expect(find.text('A short reprieve. It never lasts.'), findsOneWidget);
     await tester.ensureVisible(find.widgetWithText(OutlinedButton, 'Wear').last);
@@ -112,22 +113,27 @@ void main() {
     expect(worn, ['her-lilac']);
   });
 
-  testWidgets('Sisyphe has a portrait that follows the tapped skin', (tester) async {
+  testWidgets('both characters have a portrait that follows the tapped skin', (tester) async {
     tester.view
       ..physicalSize = const Size(900, 2000)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(screen(LookModel()));
-    expect(find.byType(Portrait), findsNothing, reason: 'Sisyphus has no portrait yet');
-    await tester.tap(find.text('Sisyphe'));
-    await tester.pump();
     expect(tester.widget<Portrait>(find.byType(Portrait)).skinId, 'her-exile');
     await tester.tap(find.text('A short reprieve. It never lasts.'));
     await tester.pump();
     expect(tester.widget<Portrait>(find.byType(Portrait)).skinId, 'her-lilac');
+    await tester.tap(find.text('Sea'));
+    await tester.pump();
+    expect(tester.widget<Portrait>(find.byType(Portrait)).skinId, 'sea-analyst');
   });
 
-  test('Herald and Lilac portraits move; the rest are stills', () {
+  test('Herald, Lilac and Sea portraits move; recolored skins share their art under a tint', () {
+    expect(portraitAsset('sea-analyst'), 'assets/portraits/sea-analyst.webp');
+    expect(portraitAsset('sea-dust'), 'assets/portraits/sea-analyst.webp');
+    expect(portraitTint('sea-dust'), isNotNull);
+    expect(portraitTint('sea-analyst'), isNull);
+    expect(hasPortrait('sea-night'), isTrue);
     expect(portraitAsset('her-herald'), 'assets/portraits/her-herald.webp');
     expect(portraitAsset('her-lilac'), 'assets/portraits/her-lilac.webp');
     expect(portraitAsset('her-exile'), 'assets/portraits/her-exile.jpg');
