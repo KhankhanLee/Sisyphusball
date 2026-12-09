@@ -13,6 +13,7 @@ class FakePi implements PiPayments {
   final payments = <String, Map<String, dynamic>>{};
   final approved = <String>[];
   final completed = <String>[];
+  final cancelled = <String>[];
 
   void add(String id, {String uid = 'alice', num amount = 1, Object? meta, String? txid}) => payments[id] = {
         'identifier': id,
@@ -31,7 +32,13 @@ class FakePi implements PiPayments {
   Future<void> approve(String id) async => approved.add(id);
 
   @override
-  Future<void> complete(String id, String txid) async => completed.add(id);
+  Future<void> complete(String id, String txid) async {
+    await Future<void>.delayed(Duration.zero); // a round trip, so two calls can overlap
+    completed.add(id);
+  }
+
+  @override
+  Future<void> cancel(String id) async => cancelled.add(id);
 }
 
 void main() {
@@ -81,6 +88,30 @@ void main() {
       await desk.complete(alice, 'p1', 'tx1');
       expect(pi.completed, ['p1']);
       expect(service.carvings, hasLength(1));
+    });
+
+    test('two completions at once deliver once', () async {
+      pi.add('p1', txid: 'tx1');
+      await desk.approve(alice, 'p1');
+      final both = await Future.wait([desk.complete(alice, 'p1', 'tx1'), desk.complete(alice, 'p1', 'tx1')]);
+      expect(both.where((r) => r.containsKey('carving')), hasLength(1));
+      expect(pi.completed, ['p1']);
+      expect(service.carvings, hasLength(1));
+    });
+
+    test('an unfinished payment without a transaction is cancelled, and only by its payer', () async {
+      pi
+        ..add('stuck')
+        ..add('paid', txid: 'tx')
+        ..add('bobs', uid: 'bob');
+      await desk.cancel(alice, 'stuck');
+      expect(pi.cancelled, ['stuck']);
+      Future<int> status(Future<void> f) => f.then((_) => 200, onError: (Object e) => (e as HttpError).status);
+      expect(await status(desk.cancel(alice, 'paid')), 409, reason: 'has a transaction: complete it');
+      expect(await status(desk.cancel(alice, 'bobs')), 403);
+      expect(await status(desk.cancel(const Identity(uid: 'guest:1', username: 'g', guest: true), 'stuck')), 403);
+      expect(pi.cancelled, ['stuck']);
+      expect(service.carvings, isEmpty);
     });
 
     Future<int> statusOf(Future<void> f) => f.then((_) => 200, onError: (Object e) => (e as HttpError).status);

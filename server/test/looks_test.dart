@@ -31,6 +31,9 @@ class FakePi implements PiPayments {
 
   @override
   Future<void> complete(String id, String txid) async => completed.add(id);
+
+  @override
+  Future<void> cancel(String id) async {}
 }
 
 void main() {

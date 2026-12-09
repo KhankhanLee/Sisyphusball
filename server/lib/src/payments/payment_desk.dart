@@ -41,16 +41,45 @@ class PaymentDesk {
 
   /// Step 2 (`onReadyForServerCompletion`, or an incomplete payment found at
   /// sign-in): check the payment and its transaction, complete it, deliver.
-  /// Safe to call twice.
-  Future<Map<String, dynamic>> complete(Identity who, String paymentId, String txid) async {
+  /// Safe to call twice, even at the same time: a second call while the
+  /// first is still talking to Pi waits for it and delivers nothing more.
+  Future<Map<String, dynamic>> complete(Identity who, String paymentId, String txid) {
     final pi = _requirePi();
-    if (_items.values.any((i) => i.fulfilled(paymentId))) return {};
+    if (_fulfilled(paymentId)) return Future.value({});
+    final running = _completing[paymentId];
+    if (running != null) return running.then((_) => <String, dynamic>{});
+    final done = _complete(pi, who, paymentId, txid);
+    _completing[paymentId] = done;
+    return done.whenComplete(() => _completing.remove(paymentId));
+  }
+
+  final _completing = <String, Future<Map<String, dynamic>>>{};
+
+  bool _fulfilled(String paymentId) => _items.values.any((i) => i.fulfilled(paymentId));
+
+  Future<Map<String, dynamic>> _complete(PiPayments pi, Identity who, String paymentId, String txid) async {
     final payment = await pi.get(paymentId);
     final (item, order) = _check(who, payment);
     final tx = payment['transaction'];
     if (tx is! Map || tx['txid'] != txid) throw HttpError(409, 'payment has no matching transaction');
     await pi.complete(paymentId, txid);
+    if (_fulfilled(paymentId)) return {};
     return item.fulfill(who, paymentId, order);
+  }
+
+  /// An incomplete payment found at sign-in that never got a transaction
+  /// (the app closed before the wallet signed it). Pi lets a Pioneer have
+  /// only one open payment, so it is cancelled; otherwise they could never
+  /// pay again. Nothing was paid, so nothing is delivered.
+  Future<void> cancel(Identity who, String paymentId) async {
+    final pi = _requirePi();
+    if (who.guest || !who.uid.startsWith('pi:')) throw HttpError(403, 'sign in with Pi to pay');
+    final p = await pi.get(paymentId);
+    if (p['user_uid'] != who.uid.substring(3)) throw HttpError(403, 'not your payment');
+    if (p['transaction'] is Map) throw HttpError(409, 'payment has a transaction; complete it instead');
+    final status = p['status'];
+    if (status is Map && (status['cancelled'] == true || status['user_cancelled'] == true)) return;
+    await pi.cancel(paymentId);
   }
 
   PiPayments _requirePi() => _pi ?? (throw HttpError(503, 'payments are not set up'));
