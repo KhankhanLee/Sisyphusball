@@ -2,13 +2,31 @@
 
 > There is no summit. Push anyway.
 
+<p align="center">
+  <img src="docs/media/demo.gif" width="280" alt="플레이 하이라이트: 유령과 함께 오르기, 스토리, 상점, 결과">
+</p>
+
+**▶ [플레이 영상 (2분 40초, 영어·한국어 자막)](design/store/sisyphusball-demo.mp4)**: 오프닝 → 스토리 → 상점과 Pi 결제 → 유령과 경주하는 등반(벽 · 낙석 · 의지 게이지) → 결과 · 업적 · Hall of Fame → 한국어
+
+| 제목 | 스토리 | 상점 | 등반 (유령 경주) |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/media/title.jpg" width="190"> | <img src="docs/media/story.jpg" width="190"> | <img src="docs/media/shop.jpg" width="190"> | <img src="docs/media/climb.jpg" width="190"> |
+| **절벽 구간** | **결과** | **칭호 · 업적** | **Hall of Fame** |
+| <img src="docs/media/cliffs.jpg" width="190"> | <img src="docs/media/result.jpg" width="190"> | <img src="docs/media/feats.jpg" width="190"> | <img src="docs/media/hall-of-fame.jpg" width="190"> |
+
+<details>
+<summary>Pi Browser 실기기 화면 (2026-11-28)</summary>
+
+<img width="240" alt="Screenshot_20261128_011554_Pi Browser" src="https://github.com/user-attachments/assets/9a016ae9-380a-4a8a-beaa-2d572b5941b9" />
+<img width="240" alt="Screenshot_20261128_210355_Pi Browser" src="https://github.com/user-attachments/assets/d958de39-d917-4125-9990-edc6e8da8822" />
+
+</details>
+
 Pi Network에 올리는 Flutter 웹 게임입니다. 게임 문구는 **영어와 한국어**를 지원합니다(제목 화면에서 전환, 처음엔 기기 언어).
 누르고 있으면 돌을 산 위로 밀어 올리고, 손을 떼면 경사를 따라 굴러 내려옵니다. 누른 채로 **좌우로 밀면 조종**해서
 길을 가로지르는 벽의 틈으로 지나가거나 낙석을 피합니다. 장애물에 부딪히면 돌은 **바닥까지 굴러 떨어지고** 그 판은 끝납니다.
 
 군대에 있는 동안 바로 앞에 닥친 일들을 해 나가면서 인생에 대해 생각하면서 시지프 신화를 읽었고 그에 영감을 받아 만든 게임입니다.
-<img width="1080" height="2109" alt="Screenshot_20261128_011554_Pi Browser" src="https://github.com/user-attachments/assets/9a016ae9-380a-4a8a-beaa-2d572b5941b9" />
-<img width="1080" height="2158" alt="Screenshot_20261128_210355_Pi Browser" src="https://github.com/user-attachments/assets/d958de39-d917-4125-9990-edc6e8da8822" />
 
 - 점수는 **1m = 1점**이고, 선형적으로 1점씩만 오릅니다 (콤보, 배율, 보너스 없음).
 - 모든 플레이어가 **같은 시드로 만들어진 같은 산**을 오릅니다. 산은 **매주 월요일**(UTC 0시) 새로 만들어지고 주간 랭킹도 새로 시작합니다.
@@ -44,8 +62,6 @@ Pi Network에 올리는 Flutter 웹 게임입니다. 게임 문구는 **영어�
    판이 끝나면 두 사람 중 한 명이 한마디 합니다. 스크립트는 `app/assets/story/*.{en,ko}.txt` (작성법: [`design/story-guide.md`](design/story-guide.md)).
 5. **칭호·업적**: 업적 10개(첫 등반, 벽 통과, 100m, 누적 1,000m, 7일 연속 등). 얻은 업적을 이름 옆 칭호로 달 수 있습니다.
 6. **상점(모습)**: 서린과 세아 중 누가 밀지 고르고 스킨을 입습니다. 일부는 Pi로 사고(1π), 일부는 업적으로 얻습니다. 모습은 등반에 영향이 없습니다.
-   <img width="1079" height="2100" alt="Screenshot_20261128_210623_Pi Browser" src="https://github.com/user-attachments/assets/792cd116-134e-43df-8c6d-83eaa522b483" />
-<img width="1080" height="2102" alt="Screenshot_20261128_210628_Pi Browser" src="https://github.com/user-attachments/assets/50666f52-0451-4159-babb-32c4eeeb3131" />
 7. **산에 새기기**: Pi로 결제하고(기본 1π) 자기 최고 높이 아래 지점에 짧은 글을 새깁니다. 모두의 산에 보입니다.
 8. **Hall of Fame**: 주간 랭킹과 실시간 "지금 밀고 있는 사람들".
 9. **소리**: 효과음과 구간마다 바뀌는 음악을 브라우저(Web Audio)에서 실시간으로 합성합니다.
