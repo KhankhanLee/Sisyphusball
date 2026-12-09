@@ -9,34 +9,35 @@
 @bg landing
 @left sea
 @right pip
-Pip: Here. For you. For the warehouse.
+Pip: Here. This is for you. For saving the warehouse.
 > The notched stone. Pip holds it out with both hands.
 Sea: Pip, this is worth more than everything you saved today.
 Pip: That's why it's a thank-you.
 @right gravel
-Gravel: I want it on record that I objected.
+Gravel: Let the record show I objected.
 @left seorin
 Seorin: Noted.
 @right gravel
-Gravel: ...And that I didn't stop her. Also noted.
+Gravel: ...And that I didn't stop her. Note that too.
 
 @right bram
 > Back at the Landing, Sea sets the stone on the table.
 @left sea
-Sea: Someone counted every meter on this. Long before the first record.
-Sea: This mountain is made of old boulders.
+Sea: Someone notched every meter of this. Long before the first record.
+Sea: This mountain is made of old stones.
+Sea: Maybe the old story isn't just a story.
 > Bram's face goes still, just for a moment.
 Bram: ...Long day. Go get some sleep.
-> A letter waits on the board, closed with a seal of ink and paper: the Archivists.
+> A letter is pinned to the board, sealed in ink and paper. The Archivists.
 Sea: "We hear you found something old."
 @left seorin
-Seorin: News travels fast.
+Seorin: Word travels fast.
 @left sea
-Sea: Faster than boulders.
+Sea: Faster than stones.
 
 @right sea
 @left seorin
 Seorin: Morrow's back at the bottom.
-Sea: That's a different boulder.
-Seorin: It remembers the way.
+Sea: That's a different stone.
+Seorin: It knows the way.
 > Sea doesn't argue. Not this time.

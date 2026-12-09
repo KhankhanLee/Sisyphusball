@@ -47,14 +47,14 @@ void main() {
 
   Future<int> statusOf(Future<Object?> f) => f.then((_) => 200, onError: (Object e) => (e as HttpError).status);
 
-  test('everyone starts as Sisyphus in Exile and can switch to any free look', () async {
+  test('everyone starts as Seorin in Exile and can switch to any free look', () async {
     expect(looks.stateOf('pi:alice'), {
-      'look': {'character': 'him', 'skin': 'him-exile'},
+      'look': {'character': 'her', 'skin': 'her-exile'},
       'owned': <String>[],
     });
-    final state = await looks.equip(alice, 'her', 'her-exile');
-    expect(state['look'], {'character': 'her', 'skin': 'her-exile'});
-    expect(await statusOf(looks.equip(alice, 'him', 'her-exile')), 400, reason: 'skin of another character');
+    final state = await looks.equip(alice, 'sea', 'sea-analyst');
+    expect(state['look'], {'character': 'sea', 'skin': 'sea-analyst'});
+    expect(await statusOf(looks.equip(alice, 'sea', 'her-exile')), 400, reason: 'skin of another character');
     expect(await statusOf(looks.equip(alice, 'her', 'nope')), 400);
   });
 
@@ -78,14 +78,14 @@ void main() {
     expect(await statusOf(desk.approve(alice, 'p2')), 409);
 
     // and it can be taken off and put back on
-    await looks.equip(alice, 'him', 'him-exile');
+    await looks.equip(alice, 'sea', 'sea-analyst');
     expect((await looks.equip(alice, 'her', 'her-lilac'))['look'], {'character': 'her', 'skin': 'her-lilac'});
   });
 
   test('refuses wrong prices, free skins and unknown skins', () async {
     pi
       ..add('cheap', amount: 0.5)
-      ..add('free', amount: 0, skin: 'him-exile')
+      ..add('free', amount: 0, skin: 'sea-analyst')
       ..add('ghost', skin: 'nope');
     for (final id in ['cheap', 'free', 'ghost']) {
       expect(await statusOf(desk.approve(alice, id)), 400, reason: id);
@@ -129,9 +129,9 @@ void main() {
     try {
       expect((await call('GET', '/api/config'))['shop'], true);
       final token = (await call('POST', '/api/auth', body: {'accessToken': 'x'}))['token'] as String;
-      expect((await call('GET', '/api/me/look', token: token))['look'], {'character': 'him', 'skin': 'him-exile'});
-      final set = await call('POST', '/api/me/look', body: {'character': 'her', 'skin': 'her-exile'}, token: token);
-      expect(set['look'], {'character': 'her', 'skin': 'her-exile'});
+      expect((await call('GET', '/api/me/look', token: token))['look'], {'character': 'her', 'skin': 'her-exile'});
+      final set = await call('POST', '/api/me/look', body: {'character': 'sea', 'skin': 'sea-analyst'}, token: token);
+      expect(set['look'], {'character': 'sea', 'skin': 'sea-analyst'});
       expect((await call('POST', '/api/me/look', body: {'character': 'her', 'skin': 'her-starlight'}, token: token))['status'],
           402);
       expect((await call('GET', '/api/me/look'))['status'], 401);

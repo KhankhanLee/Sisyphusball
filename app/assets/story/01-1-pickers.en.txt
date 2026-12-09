@@ -7,23 +7,23 @@
 
 @bg cliffs
 > A Seed with more rockfall than usual.
-> Down the path comes a cart, and the people who sweep the fallen into it.
+> A cart comes down the path, pushed by people who collect whatever falls.
 @left seorin
 @right sea
 Sea: Third rockfall this hour. Someone up there is having a terrible week.
-Seorin: Then the path is clear for a while.
-Sea: That's a horrible way to see it.
+Seorin: Then the path will be clear for a while.
+Sea: That's a horrible way to look at it.
 Seorin: It's an accurate one.
 
 @right pip
-Pip: Excuse me — debris coming through! Mind the cart!
+Pip: Coming through! Scrap on the move! Mind the cart!
 > The cart rattles past. Sea's notebook goes with it.
 @right sea
-Sea: Hey. My notebook. Put it down.
+Sea: Hey! That's my notebook. Put it back.
 @right pip
-Pip: Rule of the Slope — if it fell, it's ours.
+Pip: Rule of the Slope: if it fell, it's ours.
 @right sea
-Sea: That notebook didn't fall. You took it.
+Sea: It didn't fall. You took it.
 Seorin: Technically, you dropped it.
 Sea: Whose side are you on?
 Seorin: Morrow's.
@@ -31,16 +31,16 @@ Seorin: Morrow's.
 Pip: I like her.
 
 @right gravel
-Gravel: Pip. What did I say about picking things up that are still warm?
-Pip: That they're worth more?
+Gravel: Pip. What did I tell you about picking up things that are still warm?
+Pip: That they sell for more?
 Gravel: ...That we ask first. Then we charge.
 @right sea
-Sea: Three Seeds of notes are in there. Every rockfall, every angle.
+Sea: That notebook holds three Seeds of notes. Every rockfall, every angle.
 @right gravel
-Gravel: Then it's valuable. Come by the yard. We'll talk.
-> The Reclaimers roll on down the mountain, singing about scrap.
+Gravel: Then it's worth something. Come by the yard. We'll talk.
+> The Reclaimers roll on down the mountain, singing a song about scrap.
 @right sea
 Sea: Seorin.
-Seorin: I know. We should keep moving.
-Sea: Toward the yard.
-Seorin: Toward the yard.
+Seorin: I know. Let's keep moving.
+Sea: To the yard.
+Seorin: To the yard.

@@ -5,7 +5,7 @@
 /// # unlock: total 300           when it opens: start | runs N | best N | total N | feat ID
 /// @cast hermes Hermes           a portrait id and the name it speaks under
 /// @bg night-mountain            background picture (assets/story/backgrounds)
-/// @left sisyphe                 portrait on the left (assets/story/portraits)
+/// @left seorin                  portrait on the left (assets/story/portraits)
 /// @right hermes                 ... and on the right; `@right -` clears it
 /// Hermes: Again?                a line spoken by a cast member (or anyone)
 /// > The wind stops.             narration

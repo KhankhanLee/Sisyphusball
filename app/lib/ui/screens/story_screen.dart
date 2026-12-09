@@ -31,7 +31,7 @@ class StoryScreen extends StatefulWidget {
   final VoidCallback onDone;
 
   /// Asset paths to use for cast ids that have no story portrait (such as
-  /// Sisyphe in the skin the player wears).
+  /// Seorin in the skin the player wears).
   final Map<String, String> fallbackPortraits;
 
   @override
@@ -113,7 +113,7 @@ class _StoryScreenState extends State<StoryScreen> with SingleTickerProviderStat
     }
   }
 
-  /// `sisyphe-smile` is Sisyphe with another face: same person.
+  /// `seorin-smile` is Seorin with another face: same person.
   static String _person(String id) => id.split('-').first;
 
   String? _portrait(String? castId) {

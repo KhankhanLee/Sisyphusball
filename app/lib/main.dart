@@ -27,7 +27,6 @@ import 'ui/screens/title_screen.dart';
 import 'ui/screens/versus_result_screen.dart';
 import 'ui/theme.dart';
 import 'ui/widgets/hint_banner.dart';
-import 'ui/widgets/portrait.dart';
 
 final diagnostics = Diagnostics();
 
@@ -182,8 +181,11 @@ class _GameShellState extends State<GameShell> {
     });
   }
 
-  /// Sisyphe's portrait in the skin she wears, or her first one.
-  String get _sisypheSkin => s.looks.look.characterId == 'her' ? s.looks.look.skinId : 'her-exile';
+  /// Seorin's story cutout (no backdrop) in the skin she wears, or her first one.
+  String get _seorinCutout {
+    final skin = s.looks.look.characterId == 'her' ? s.looks.look.skinId : 'her-exile';
+    return 'assets/story/portraits/seorin-${skin.substring('her-'.length)}.webp';
+  }
 
   Future<void> _chooseTitle(String? featId) async {
     try {
@@ -268,7 +270,7 @@ class _GameShellState extends State<GameShell> {
             companion: (
               name: Copy.companionName(s.screens.companion),
               line: Copy.companionLines(s.screens.companion, s.screens.companionMood)[s.screens.companionLine],
-              avatar: s.screens.companion == 'sea' ? 'assets/story/portraits/sea.webp' : portraitAsset(_sisypheSkin),
+              avatar: s.screens.companion == 'sea' ? 'assets/story/portraits/sea.webp' : _seorinCutout,
             ),
             onAgain: () => _play(GameMode.solo),
             onHallOfFame: s.screens.openHallOfFame,
@@ -304,7 +306,7 @@ class _GameShellState extends State<GameShell> {
                 key: ValueKey(chapter.id),
                 chapter: chapter,
                 library: s.story,
-                fallbackPortraits: {'seorin': portraitAsset(_sisypheSkin), 'sisyphe': portraitAsset(_sisypheSkin)},
+                fallbackPortraits: {'seorin': _seorinCutout},
                 onDone: () {
                   s.story.markRead(chapter);
                   s.screens.closeChapter();

@@ -76,12 +76,12 @@ void main() {
   test('earned skins are worn only by those who earned them, and never sold', () async {
     final looks = LookService(LookStore(), featsOf: scores.featsOf);
     final dust = skins.firstWhere((s) => s.unlockedBy == 'total-1000');
-    await expectLater(looks.equip(alice, 'him', dust.id), throwsA(isA<HttpError>()));
+    await expectLater(looks.equip(alice, dust.characterId, dust.id), throwsA(isA<HttpError>()));
     for (var i = 0; i < 10; i++) {
       scores.record(alice, 100);
     }
     expect(looks.stateOf('a')['owned'], contains(dust.id));
-    final state = await looks.equip(alice, 'him', dust.id);
+    final state = await looks.equip(alice, dust.characterId, dust.id);
     expect(state['look']['skin'], dust.id);
     expect(() => looks.order(alice, 0, {'skin': dust.id}), throwsA(isA<HttpError>()));
   });

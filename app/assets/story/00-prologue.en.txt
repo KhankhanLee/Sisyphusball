@@ -5,47 +5,51 @@
 @cast bram Bram
 
 @bg foothills
-> Zero-Slope. A mountain with no summit.
-> When two boulders meet, height and score go back to zero. What people remember does not.
+> There is an old story. The gods sentenced a man to push a stone up a mountain, forever.
+> In that story, the mountain had a top.
+> Zero-Slope has none.
+> Here, when two stones collide, both fall back to zero. Height, score, all of it. Only memory stays.
 
 @left seorin
 @right sea
-Sea: Altimeter reads minus four thousand, eight hundred and twelve.
-Seorin: Then we have somewhere to go.
-Sea: That's not how numbers work.
+Sea: Altimeter says minus four thousand, eight hundred and twelve.
+Seorin: Good. Plenty of room to climb.
+Sea: That's not how negative numbers work.
 Seorin: It's how mountains work. Push.
 > One meter. Then another.
-Sea: Rock coming down. North face. That one isn't ours.
-Seorin: Steer left.
-Sea: I am steering left—
-> The boulder from above meets theirs.
-> Everything they climbed rolls back to zero.
+Sea: Rock incoming. North face. Not ours.
+Seorin: Go left.
+Sea: I am going left—
+> A stone from above slams into theirs.
+> Every meter they climbed rolls back to zero.
 
 @bg landing
-> The Landing. A shelter on the mountainside, where people walk back down and catch their breath.
-Sea: That rock came from someone above us. Someone lost it, and we paid for it.
+> The Landing. A ledge on the mountainside where the fallen come to catch their breath.
+Sea: Someone above us lost that rock. And we paid for it.
 Seorin: Morrow's fine.
 Sea: Morrow?
-Seorin: Our boulder. I named it.
-Sea: Our boulder is at the bottom of the mountain. Strictly speaking, that's a different boulder.
-Seorin: Same one. It remembers the way.
-Sea: Boulders don't remember. They roll.
+Seorin: Our stone. I named it.
+Sea: Our stone is at the bottom of the mountain. Technically, that's a different stone now.
+Seorin: Same one. It knows the way.
+Sea: Stones don't know anything. They roll.
 
 @right bram
-Bram: You two done? Some of us have a shop to run.
-Bram: A new Seed opens every week. Until then, I've got work for anyone who still pushes.
-Bram: First job's easy. Go up. Come back. Tell me what you saw.
+Bram: Done bickering? Some of us have a shop to run.
+Bram: A new Seed opens every week. Until then, I've got work for anyone still pushing.
+Bram: First job's easy. Go up, come back down, tell me what you saw.
 @right sea
-Seorin: We should keep moving.
-Sea: We should find out why.
+Seorin: Let's keep moving.
+Sea: Let's find out why first.
 
 @bg foothills
-> On the way up, at the edge of the path, someone is pushing.
-> There is no boulder in their hands. Only the motion, over and over.
+> Partway up, at the edge of the path, someone is pushing.
+> There is no stone under their hands. Only the motion, again and again.
 Sea: ...Seorin. Who is that?
-Seorin: Don't stare too long.
-> When they look again, no one is there.
-Sea: The rock that hit us. Whose was it?
+Seorin: Don't look too long.
+> When they look back, no one is there.
+Sea: That man in the old story. Did he ever stop?
+Seorin: Nobody wrote that part down.
+Sea: And the rock that hit us. Whose was it?
 Seorin: Someone's.
 Sea: That's not an answer.
 Seorin: It's the only one the mountain gives. For now.

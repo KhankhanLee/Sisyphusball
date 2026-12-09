@@ -9,13 +9,14 @@ import 'package:sisyphusball/models/presence_model.dart';
 import 'package:sisyphusball/models/scene_overlay_model.dart';
 
 void main() {
-  testWidgets('every Sisyphe skin has a sprite, and the game draws the one being worn', (tester) async {
+  testWidgets('every skin has a sprite, and the game draws the one being worn', (tester) async {
     final sprites = Sprites();
     await tester.runAsync(sprites.load);
-    for (final skin in skinsOf('her')) {
+    for (final skin in skins) {
       expect(sprites.of(skin.id), isNotNull, reason: skin.id);
     }
-    expect(sprites.of('him-exile'), isNull, reason: 'Sisyphus keeps the drawn figure');
+    expect(sprites.of('sea-dust'), same(sprites.of('sea-analyst')), reason: 'recolored skins share the art');
+    expect(sprites.of('nobody'), isNull);
 
     final looks = LookModel();
     final overlay = SceneOverlayModel(
@@ -26,7 +27,7 @@ void main() {
       looks: looks,
       sprites: sprites,
     );
-    expect(overlay.sprite, isNull);
+    expect(overlay.sprite, same(sprites.of('her-exile')), reason: 'Seorin in Exile by default');
     looks.apply({
       'look': {'character': 'her', 'skin': 'her-herald'},
       'owned': ['her-herald'],
