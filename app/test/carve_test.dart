@@ -51,13 +51,14 @@ void main() {
     ]);
   });
 
-  test('an unfinished payment found at sign-in is completed only once it has a transaction', () async {
+  test('an unfinished payment found at sign-in is completed if it has a transaction, else cancelled', () async {
     final service = CarveService(api, (r, {required approve, required complete}) async => PaymentOutcome.failed);
     await service.settle(null);
-    await service.settle(const PendingPayment('p', null));
     expect(calls, isEmpty);
-    await service.settle(const PendingPayment('p', 'tx'));
-    expect(calls.single, '/api/payments/complete {"paymentId":"p","txid":"tx"}');
+    await service.settle(const PendingPayment('p', null));
+    expect(calls.single, '/api/payments/cancel {"paymentId":"p"}');
+    await service.settle(const PendingPayment('q', 'tx'));
+    expect(calls.last, '/api/payments/complete {"paymentId":"q","txid":"tx"}');
   });
 
   test('carvings from the live feed are drawn on the mountain', () {

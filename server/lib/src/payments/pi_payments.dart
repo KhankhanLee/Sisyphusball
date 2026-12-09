@@ -9,6 +9,9 @@ abstract interface class PiPayments {
   Future<void> approve(String paymentId);
 
   Future<void> complete(String paymentId, String txid);
+
+  /// Cancels a payment that never reached the blockchain.
+  Future<void> cancel(String paymentId);
 }
 
 /// `{apiBase}/v2/payments/...` with the app's server API key.
@@ -41,4 +44,8 @@ class PiPaymentsApi implements PiPayments {
         headers: _headers,
         body: jsonEncode({'txid': txid}),
       ));
+
+  @override
+  Future<void> cancel(String id) =>
+      _send(_client.post(Uri.parse('$apiBase/v2/payments/${Uri.encodeComponent(id)}/cancel'), headers: _headers));
 }

@@ -23,13 +23,18 @@ class CarveService {
         complete: (id, txid) => _api.post('/api/payments/complete', {'paymentId': id, 'txid': txid}),
       );
 
-  /// Finishes a payment Pi reported as unfinished at sign-in, if it already
-  /// reached the blockchain. Never throws.
+  /// Settles a payment Pi reported as unfinished at sign-in: completes it if it
+  /// reached the blockchain, cancels it if it never did. Never throws.
   Future<void> settle(PendingPayment? pending) async {
-    final txid = pending?.txid;
-    if (pending == null || txid == null) return;
+    if (pending == null) return;
+    final txid = pending.txid;
     try {
-      await _api.post('/api/payments/complete', {'paymentId': pending.id, 'txid': txid});
+      if (txid == null) {
+        // Never signed in the wallet: cancel it, or Pi blocks every new payment.
+        await _api.post('/api/payments/cancel', {'paymentId': pending.id});
+      } else {
+        await _api.post('/api/payments/complete', {'paymentId': pending.id, 'txid': txid});
+      }
     } catch (_) {
       // the server will see it again at the next sign-in
     }

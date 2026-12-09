@@ -2,16 +2,16 @@
 
 > There is no summit. Push anyway.
 
-Pi Network에 올리는 Flutter 게임입니다. 게임 안의 모든 문구는 영어입니다.
-공(돌)은 **좌우로 움직이지 않고 수직으로만** 움직입니다. 누르고 있으면 돌을 산 위로 밀어 올리고,
-손을 떼면 경사를 따라 굴러 내려옵니다. 산길을 가로지르는 바위에 닿으면 돌은 **바닥까지 굴러 떨어지고** 그 판은 끝납니다.
+Pi Network에 올리는 Flutter 웹 게임입니다. 게임 문구는 **영어와 한국어**를 지원합니다(제목 화면에서 전환, 처음엔 기기 언어).
+누르고 있으면 돌을 산 위로 밀어 올리고, 손을 떼면 경사를 따라 굴러 내려옵니다. 누른 채로 **좌우로 밀면 조종**해서
+길을 가로지르는 벽의 틈으로 지나가거나 낙석을 피합니다. 장애물에 부딪히면 돌은 **바닥까지 굴러 떨어지고** 그 판은 끝납니다.
 
 군대에 있는 동안 바로 앞에 닥친 일들을 해 나가면서 인생에 대해 생각하면서 시지프 신화를 읽었고 그에 영감을 받아 만든 게임입니다.
 <img width="1080" height="2109" alt="Screenshot_20261128_011554_Pi Browser" src="https://github.com/user-attachments/assets/9a016ae9-380a-4a8a-beaa-2d572b5941b9" />
 <img width="1080" height="2158" alt="Screenshot_20261128_210355_Pi Browser" src="https://github.com/user-attachments/assets/d958de39-d917-4125-9990-edc6e8da8822" />
 
 - 점수는 **1m = 1점**이고, 선형적으로 1점씩만 오릅니다 (콤보, 배율, 보너스 없음).
-- 모든 플레이어가 **같은 시드로 만들어진 같은 산**을 오르므로 랭킹이 같은 조건에서 비교됩니다.
+- 모든 플레이어가 **같은 시드로 만들어진 같은 산**을 오릅니다. 산은 **매주 월요일**(UTC 0시) 새로 만들어지고 주간 랭킹도 새로 시작합니다.
 - **Hall of Fame**(스코어보드)은 여러 사용자가 동시에 접속해도 비동기로 동작하고, WebSocket으로 실시간 갱신됩니다.
 - 모드: **Push Alone**(랭킹 반영), **Push Together**(한 기기 2인 대전). Pi Browser 밖에서는 **Play as Guest**로 플레이합니다.
 
@@ -23,20 +23,33 @@ Pi Network에 올리는 Flutter 게임입니다. 게임 안의 모든 문구는 
 | --- | --- |
 | 1m = 1점, 오직 선형 | 보상은 커지지 않습니다. 매 순간이 같은 무게의 1점입니다. |
 | 판이 끝나면 돌은 항상 바닥으로 | 어떤 기록을 세워도 돌은 다시 바닥에서 시작합니다. |
-| 시지프는 돌을 놓친 자리에 남음 | 돌만 굴러 떨어지고, 사람은 그 자리에 서 있습니다. |
+| 미는 사람은 돌을 놓친 자리에 남음 | 돌만 굴러 떨어지고, 사람은 그 자리에 서 있습니다. |
+| 의지 게이지 | 멈춰 서 있으면 의지가 닳습니다. 기다린다고 손해가 없지는 않습니다. |
 | 칭호 8단계 (`Pebble at the Bottom` → `Happy Sisyphus`) | 그럴듯한 위계지만 마지막 칭호 뒤에도 정상은 없습니다. |
 | "At the summit: 0" | 전 세계 누적 거리는 계속 늘지만 이 숫자는 영원히 0입니다. |
 | "Every one of those stones is at the bottom." | 개인이 밀어 올린 총 거리를 보여 주고, 곧바로 그 허무를 함께 보여 줍니다. |
-| 다른 플레이어가 반투명 돌(ghost)로 보임 | 같은 산에서 같은 형벌을 받는 다른 사람들이 동시에 존재합니다. |
+| 다른 플레이어가 반투명 돌로 보임 | 같은 산에서 같은 형벌을 받는 다른 사람들이 동시에 존재합니다. |
 | 점선 목표선 (My best, #1) | 목표는 보이지만 그 선은 아무것도 움직이지 않습니다. |
 | 판이 끝날 때 나오는 문장 | "The rankings rise. The stone falls." / "One must imagine Sisyphus happy. — Albert Camus" |
+| 신화로 여는 오프닝과 스토리 | 시지프 신화는 처음 실행할 때의 오프닝이자, 스토리 속에서 되돌아오는 실마리입니다. |
 
 ## 게임 요소
-1. shop
+
+1. **산**: 구간마다 풍경이 바뀝니다(산기슭 → 절벽 → 구름 위 → 별밭 → 정상은 없다). 벽(60m부터, 틈으로 통과),
+   낙석(먼지가 경고), 자갈 비탈(미는 힘이 약해짐)이 나옵니다. 낙석과 자갈 비탈은 `NEW_OBSTACLES_FROM_WEEK` 주부터의 산에만 나와서,
+   이전 주의 산과 랭킹은 그대로입니다.
+2. **의지 게이지**: 서 있으면 줄고, 미끄러지면 조금 줄고, 올라가면 다시 찹니다. 다 닳으면 손을 놓은 것으로 끝납니다.
+3. **유령 경주**: 이번 주 1등의 등반을 입력 기록 그대로 재생해서 같은 산에서 함께 오릅니다.
+4. **스토리**: 서린(은발, Herald)과 세아(빨간 머리, Analyst)의 이야기. 프롤로그와 1장(5화)이 있고, 누적 거리로 해금됩니다.
+   판이 끝나면 두 사람 중 한 명이 한마디 합니다. 스크립트는 `app/assets/story/*.{en,ko}.txt` (작성법: [`design/story-guide.md`](design/story-guide.md)).
+5. **칭호·업적**: 업적 10개(첫 등반, 벽 통과, 100m, 누적 1,000m, 7일 연속 등). 얻은 업적을 이름 옆 칭호로 달 수 있습니다.
+6. **상점(모습)**: 서린과 세아 중 누가 밀지 고르고 스킨을 입습니다. 일부는 Pi로 사고(1π), 일부는 업적으로 얻습니다. 모습은 등반에 영향이 없습니다.
    <img width="1079" height="2100" alt="Screenshot_20261128_210623_Pi Browser" src="https://github.com/user-attachments/assets/792cd116-134e-43df-8c6d-83eaa522b483" />
 <img width="1080" height="2102" alt="Screenshot_20261128_210628_Pi Browser" src="https://github.com/user-attachments/assets/50666f52-0451-4159-babb-32c4eeeb3131" />
-2. carve the mountain
-3. Hall of fame (rank)
+7. **산에 새기기**: Pi로 결제하고(기본 1π) 자기 최고 높이 아래 지점에 짧은 글을 새깁니다. 모두의 산에 보입니다.
+8. **Hall of Fame**: 주간 랭킹과 실시간 "지금 밀고 있는 사람들".
+9. **소리**: 효과음과 구간마다 바뀌는 음악을 브라우저(Web Audio)에서 실시간으로 합성합니다.
+
 ## 구조와 디자인 패턴
 
 모두 Dart로 작성되어 있습니다. JavaScript는 Pi SDK를 불러오는 `<script>` 한 줄뿐이고, 호출은 `dart:js_interop`으로 합니다.
@@ -44,31 +57,42 @@ Pi Network에 올리는 Flutter 게임입니다. 게임 안의 모든 문구는 
 ```
 packages/sisyphus_core/      순수 Dart, 앱·서버 공용
   src/observer.dart          Subject / Observer (n:m)
-  src/game.dart              물리 · 산(장애물) 생성 · Climber
+  src/game.dart              물리 · 산(장애물) 생성 · Climber · 의지 게이지
+  src/replay.dart            입력 기록과 재생 (서버 검증 · 유령)
+  src/week.dart              주간 산 달력 · 산 버전
   src/ranks.dart             칭호 · 문장
+  src/feats.dart             업적
+  src/looks.dart             캐릭터(서린 · 세아)와 스킨
 app/lib/
   main.dart                  GameShell: 현재 화면을 고르는 얇은 UI
   app_services.dart          Composition root: 모든 객체 생성 + observer 연결
   events.dart                sealed AppEvent (앱 전체 이벤트)
-  copy.dart                  모든 영어 문구
+  copy.dart                  모든 문구 (영어 · 한국어)
   auth/                      AuthService + AuthStrategy (Pi / Guest)
   data/                      ApiClient · LiveFeed · RunReporter · models
-  game/                      GameController · GamePainter · GameView · scene
-  models/                    PlayerModel · LeaderboardModel · PresenceModel · ScreenModel · SceneOverlayModel
+  game/                      GameController · GamePainter · 풍경 · 캐릭터 스프라이트
+  models/                    Player · Leaderboard · Presence · Screen · Look · Tutorial · Language ...
+  story/                     스토리 스크립트 파서 · 라이브러리
+  audio/                     효과음 · 생성 음악 (Web Audio)
+  payments/ shop/            Pi 결제 흐름 (산에 새기기 · 스킨)
   ui/                        theme · widgets · screens
   pi/                        Pi SDK 브리지 (웹: js_interop, 그 외: stub)
+app/assets/                  초상화 · 스프라이트 · 스토리 · 폰트
 server/legal/                Privacy Policy · Terms of Service 템플릿
 deploy/azure/                Azure VM 배포 (docker compose + Caddy 자동 HTTPS) · 가이드
-design/                      앱 아이콘 원본 (icon.svg, Pi 포털용 icon-512.png)
+design/                      앱 아이콘 원본, 스토리 작성 가이드
 .github/workflows/ci.yml     테스트 + Docker 이미지 빌드/배포
 server/lib/
   sisyphus_server.dart       Composition root (SisyphusServer)
   src/events.dart            sealed ServerEvent
   src/auth/                  AuthService + AuthStrategy (PiAuthStrategy / GuestAuthStrategy)
   src/scores/                ScoreRepository (InMemory / JsonFile) · ScoreService · models
-  src/runs/                  RunRegistry · Presence
+  src/runs/                  RunRegistry · Presence · MountainCalendar · GhostStore
+  src/payments/              PaymentDesk (Pi 결제 승인 · 완료 · 취소) · PiPayments
+  src/looks/ carvings/       스킨 지급 · 산에 새긴 글
+  src/nicknames/             닉네임
   src/live/                  LiveClient · ActivityLog (observers)
-  src/http/                  ApiRoutes (얇은 컨트롤러) · middleware
+  src/http/                  ApiRoutes (얇은 컨트롤러) · middleware · legal
 ```
 
 | 패턴 | 어디에 | 왜 |
@@ -115,6 +139,16 @@ server/lib/
   `GET https://api.minepi.com/v2/me`로 검증합니다. 클라이언트가 보낸 uid나 이름은 믿지 않습니다.
 - 판마다 서버가 `runId`를 발급하고, 한 판은 한 번만, 그 판의 주인만 끝낼 수 있습니다.
 - 물리상 가장 빠른 상승 속도(`Phys.maxUp` = 4.5m/s)로 계산한 최대값(`maxReachableScore`)을 넘는 점수는 거부합니다(422).
+- 판이 끝나면 클라이언트가 입력 기록(누름 · 조종)을 함께 보내고, 서버가 같은 산에서 고정 스텝(1/60초)으로 다시 재생해
+  그 입력으로 정말 그 점수가 나오는지 확인합니다(`REPLAY_CHECK`). 물리가 결정론적이라 앱과 서버의 결과가 같습니다.
+
+### 결제
+
+- Pi 결제(산에 새기기, 스킨)는 `PaymentDesk` 한 곳을 거칩니다. 승인 전과 완료 전에 Pi API에서 결제를 다시 읽어
+  결제자 · 방향 · 금액 · 상품을 확인합니다. 클라이언트가 보낸 값은 믿지 않습니다.
+- 완료는 여러 번 와도 한 번만 지급합니다. 같은 결제의 완료 요청이 동시에 와도 두 번째는 첫 번째를 기다립니다.
+- 로그인할 때 Pi가 알려 주는 미완료 결제는, 블록체인 거래가 있으면 완료하고 없으면 취소합니다
+  (Pi는 열린 결제가 있으면 새 결제를 막기 때문입니다).
 
 ## 로컬 실행
 
@@ -145,15 +179,17 @@ flutter run -d chrome --dart-define=API_BASE=http://localhost:8080
 
 | | Push Alone | Push Together |
 | --- | --- | --- |
-| 터치/마우스 | 아무 곳이나 누르고 있기 | 왼쪽 절반 = P1, 오른쪽 절반 = P2 (멀티터치) |
-| 키보드 | Space / ↑ / W | P1 = W, P2 = ↑ |
+| 터치/마우스 | 아무 곳이나 누르고 있기, 누른 채로 좌우로 밀어 조종 | 왼쪽 절반 = P1, 오른쪽 절반 = P2 (멀티터치) |
+| 키보드 | Space / ↑ / W로 밀기, ← → / A D로 조종 | P1 = W (A D), P2 = ↑ (← →) |
+
+처음 몇 판은 필요한 순간에 힌트가 나옵니다(누르기, 조종, 벽, 의지, 낙석, 자갈 비탈). 한 번 익힌 힌트는 다시 나오지 않습니다.
 
 ## 테스트
 
 ```bash
-(cd packages/sisyphus_core && dart test)   # observer · 물리 · 산 생성 결정성 · 칭호
-(cd server && dart test)                   # 인증 · 점수 검증 · 동시 제출 · subject 알림 · WebSocket · 저장
-(cd app && flutter test)                   # 위젯 · 2P 입력 · observer 연결(n:m)
+(cd packages/sisyphus_core && dart test)   # observer · 물리 · 산 생성 결정성 · 재생 · 칭호 · 업적 · 스킨
+(cd server && dart test)                   # 인증 · 점수 · 재생 검증 · 주간 산 · 결제(중복 · 취소) · WebSocket · 저장
+(cd app && flutter test)                   # 위젯 · 입력 · observer 연결 · 상점 · 스토리 파일(영어 · 한국어 짝) · 언어
 ```
 
 ## Pi Network에 올리기
@@ -212,19 +248,36 @@ fly secrets set PI_VALIDATION_KEY=<포털에서 받은 키>
 | `WEB_DIR` | `../app/build/web` | 서빙할 Flutter 웹 빌드 경로 |
 | `CONTACT_EMAIL` | (없음) | Privacy/Terms 페이지의 연락처 |
 | `LEGAL_DIR` | `legal` | `privacy.html`, `terms.html`이 있는 폴더 |
+| `PI_API_KEY` | (없음) | Pi Platform 서버 API 키. 없으면 결제(새기기 · 스킨)가 꺼집니다 |
+| `CARVE_PRICE` | `1` | 산에 새기기 가격(π) |
+| `CARVINGS_FILE` | `DATA_FILE` 옆 `carvings.json` | 산에 새긴 글 |
+| `LOOKS_FILE` | `DATA_FILE` 옆 `looks.json` | 입은 모습과 가진 스킨 |
+| `NICKNAMES` | `false` | 닉네임 기능 |
+| `NICKNAMES_FILE` | `DATA_FILE` 옆 `nicknames.json` | 닉네임 |
+| `FLUTTER_ENGINE` | (없음) | 클라이언트 렌더러 설정 (`/api/engine`) |
+| `DEBUG_SHOTS` | `false` | 앱 자체 스크린샷 업로드 (디버그용) |
 
 ## API
 
 | | 경로 | 설명 |
 | --- | --- | --- |
-| GET | `/api/config` | `{sandbox, allowGuest, seed}` |
+| GET | `/api/config` | `{sandbox, allowGuest, seed, ...}` |
 | POST | `/api/auth` | `{accessToken}` 또는 `{guest: true, name}` → `{token, user, standing}` |
 | GET | `/api/me` | 내 기록 (Bearer) |
+| POST | `/api/me/nickname` | `{nickname}` (Bearer, `NICKNAMES`) |
+| GET/POST | `/api/me/look` | 입은 모습과 가진 스킨 / `{character, skin}`으로 갈아입기 (Bearer) |
+| POST | `/api/me/title` | `{feat \| null}` 이름 옆 칭호 (Bearer) |
 | GET | `/api/leaderboard` | `{top, stats}` |
-| POST | `/api/runs` | 판 시작 → `{runId, seed}` (Bearer) |
-| POST | `/api/runs/{id}/progress` | `{height}` 1초마다 — 실시간 "지금 밀고 있는 사람들"에 반영 |
-| POST | `/api/runs/{id}/finish` | `{score}` → `{isBest, standing, stats}` |
-| WS | `/ws` | 서버 → 클라이언트: `{"type":"board",...}`, `{"type":"live",...}` |
+| GET | `/api/ghost` | 이번 주 1등의 등반 `{username, score, seed, frames, inputs}` |
+| POST | `/api/runs` | 판 시작 `{seed}` → `{runId, seed, week}` (Bearer) |
+| POST | `/api/runs/{id}/progress` | `{height, x}` 1초마다 — 실시간 "지금 밀고 있는 사람들" |
+| POST | `/api/runs/{id}/finish` | `{score, frames, inputs, tz}` → 재생 검증 후 `{isBest, standing, stats}` |
+| GET | `/api/carvings` | 산에 새긴 글 |
+| POST | `/api/payments/approve` | `{paymentId}` (Bearer) |
+| POST | `/api/payments/complete` | `{paymentId, txid}` (Bearer) |
+| POST | `/api/payments/cancel` | `{paymentId}` 거래 없이 멈춘 결제 취소 (Bearer) |
+| WS | `/ws` | 서버 → 클라이언트: `{"type":"board"\|"live"\|"carvings",...}` |
+| POST | `/api/client-log` | 브라우저 오류 기록 |
 | GET | `/privacy`, `/terms` | Privacy Policy, Terms of Service (HTML) |
 | GET | `/validation-key.txt` | Pi 도메인 검증 키 |
 

@@ -41,6 +41,7 @@ import 'middleware.dart';
 ///   GET  /api/carvings             words carved into the mountain
 ///   POST /api/payments/approve     (bearer) {paymentId}        carvings, skins
 ///   POST /api/payments/complete    (bearer) {paymentId, txid}
+///   POST /api/payments/cancel      (bearer) {paymentId}        unfinished, no transaction
 ///   GET  /ws                       live feed: {"type":"board"|"live"|"carvings", ...}
 ///   POST /api/client-log           {event, detail, ua} from browsers, logged
 ///   GET  /api/engine               Flutter engine settings (FLUTTER_ENGINE)
@@ -93,6 +94,7 @@ class ApiRoutes {
     ..get('/api/carvings', _carvings)
     ..post('/api/payments/approve', _approvePayment)
     ..post('/api/payments/complete', _completePayment)
+    ..post('/api/payments/cancel', _cancelPayment)
     ..post('/api/client-log', clientLog.handle)
     ..get('/api/engine', _engine)
     ..post('/api/debug/shot', debugShots.upload)
@@ -237,6 +239,14 @@ class ApiRoutes {
     final id = body['paymentId'], txid = body['txid'];
     if (id is! String || id.isEmpty || txid is! String || txid.isEmpty) throw HttpError(400, 'paymentId and txid required');
     return jsonResponse(await payDesk.complete(who, id, txid));
+  }
+
+  Future<Response> _cancelPayment(Request req) async {
+    final who = auth.requireSession(req.headers['authorization']);
+    final id = (await readJson(req))['paymentId'];
+    if (id is! String || id.isEmpty) throw HttpError(400, 'paymentId required');
+    await payDesk.cancel(who, id);
+    return jsonResponse({'ok': true});
   }
 
   Response _validationKey(Request _) {
