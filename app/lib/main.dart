@@ -10,6 +10,7 @@ import 'data/diagnostics.dart';
 import 'data/models.dart';
 import 'game/game_controller.dart';
 import 'game/game_view.dart';
+import 'models/goals.dart';
 import 'models/screen_model.dart';
 import 'payments/payment.dart';
 import 'ui/screens/carve_dialog.dart';
@@ -269,18 +270,24 @@ class _GameShellState extends State<GameShell> {
             refrain: s.screens.refrain,
             companion: (
               name: Copy.companionName(s.screens.companion),
-              line: Copy.companionLines(s.screens.companion, s.screens.companionMood)[s.screens.companionLine],
+              line: switch (Copy.companionLines(s.screens.companion, s.screens.companionMood)) {
+                final lines => lines[s.screens.companionLine % lines.length],
+              },
               avatar: s.screens.companion == 'sea' ? 'assets/story/portraits/sea.webp' : _seorinCutout,
             ),
             onAgain: () => _play(GameMode.solo),
             onHallOfFame: s.screens.openHallOfFame,
             onHome: _home,
-            carvePrice: s.player.player?.guest == false ? s.carvings.price : null,
+            // not on the very first climb: that result is for what a fall means
+            carvePrice: s.player.player?.guest == false && !s.screens.firstClimb ? s.carvings.price : null,
             carving: s.screens.carving,
             carved: s.screens.carved,
             onCarve: _carve,
             newChapter: s.story.unread(s.player.standing).firstOrNull?.title,
             onReadChapter: () => s.screens.openChapter(s.story.unread(s.player.standing).first.id),
+            firstClimb: s.screens.firstClimb,
+            nextChapterIn: s.story.metersToNextChapter(s.player.standing),
+            goalFeat: nextGoalFeat(s.player.standing),
           ),
         Screen.versusResult => VersusResultScreen(
             scores: s.screens.lastScores,

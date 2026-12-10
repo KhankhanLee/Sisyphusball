@@ -105,7 +105,7 @@ class AppServices {
   late final ShopService shop;
 
   // observers (UI state)
-  final screens = ScreenModel();
+  late final screens = ScreenModel(runsSoFar: () => player.standing.runs);
   final player = PlayerModel();
   final leaderboard = LeaderboardModel();
   final presence = PresenceModel();

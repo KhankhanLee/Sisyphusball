@@ -14,9 +14,14 @@ enum Screen { opening, title, solo, versus, soloResult, versusResult, hallOfFame
 /// observes GameController (a run starts or ends) and RunReporter (the
 /// server's verdict on the climb that just ended).
 class ScreenModel extends ChangeNotifier implements Observer<AppEvent> {
-  ScreenModel({Random? random}) : _random = random ?? Random();
+  ScreenModel({Random? random, int Function()? runsSoFar})
+      : _random = random ?? Random(),
+        _runsSoFar = runsSoFar;
 
   final Random _random;
+
+  /// How many climbs the player had recorded before this one.
+  final int Function()? _runsSoFar;
   Screen screen = Screen.title;
   Screen _beforeHallOfFame = Screen.title;
 
@@ -24,9 +29,14 @@ class ScreenModel extends ChangeNotifier implements Observer<AppEvent> {
   String refrain = '';
 
   /// Who comments on the last solo climb ('seorin' or 'sea'), on what
-  /// ('crash', 'gaveUp', 'best', 'struggling'), and which of their lines.
+  /// ('crash', 'gaveUp', 'best', 'struggling', 'first'), and which of
+  /// their lines.
   String companion = 'seorin', companionMood = 'crash';
   int companionLine = 0;
+
+  /// The last solo climb was the player's very first: the result explains
+  /// what a fall takes away and what it leaves.
+  bool firstClimb = false;
   int _short = 0; // solo climbs in a row that set no record
 
   /// The recorded result of the last solo climb; null while it is recorded.
@@ -53,8 +63,14 @@ class ScreenModel extends ChangeNotifier implements Observer<AppEvent> {
         lastScores = scores;
         if (mode == GameMode.solo) {
           _short++;
-          companion = _random.nextBool() ? 'seorin' : 'sea';
-          companionMood = gaveUp.firstOrNull == true ? 'gaveUp' : (_short >= 3 ? 'struggling' : 'crash');
+          firstClimb = (_runsSoFar?.call() ?? 1) == 0;
+          if (firstClimb) {
+            companion = 'seorin'; // the one who says it plainly
+            companionMood = 'first';
+          } else {
+            companion = _random.nextBool() ? 'seorin' : 'sea';
+            companionMood = gaveUp.firstOrNull == true ? 'gaveUp' : (_short >= 3 ? 'struggling' : 'crash');
+          }
           companionLine = _random.nextInt(2);
         }
         final lines = mode == GameMode.solo && gaveUp.firstOrNull == true ? Copy.gaveUpRefrains : Copy.refrains;
@@ -64,7 +80,7 @@ class ScreenModel extends ChangeNotifier implements Observer<AppEvent> {
         lastResult = result;
         if (result.isBest) {
           _short = 0;
-          companionMood = 'best';
+          if (!firstClimb) companionMood = 'best';
         }
       default:
         return;
