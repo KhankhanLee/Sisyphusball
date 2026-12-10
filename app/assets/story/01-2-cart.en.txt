@@ -21,13 +21,13 @@ Gravel: Pieces of boulders. Much lighter. Emotionally.
 > The cart is heavier than any stone they have pushed. It moves like it has opinions.
 @left seorin
 @right sea
-Sea: If we lose this, it doesn't just reset us. It resets everyone below us.
+Sea: If we lose this, it doesn't just knock us back. It takes out everyone below us.
 Seorin: Then we don't lose it.
 Sea: That's not a plan.
 Seorin: It's most of one.
 > Meter by meter. The cart creaks. Sea counts. Seorin pushes.
 @right pip
-Pip: You're really doing it. Nobody really does it.
+Pip: You're actually doing it. Nobody actually does it.
 @right sea
 Sea: Your boss said that was the deal.
 @right pip

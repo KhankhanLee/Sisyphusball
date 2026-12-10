@@ -25,11 +25,11 @@ Gravel: Everybody counts something, kid. That's what the mountain is for.
 @right pip
 Sea: Let me see it.
 > Sea turns the stone over in her hands. Her face goes still.
-Sea: The weathering's wrong. This is older than any Seed on record.
+Sea: The weathering's wrong. This is old. Really old.
 @left seorin
-Seorin: How much older?
+Seorin: How old?
 @left sea
-Sea: Older than the records themselves. That shouldn't be possible.
+Sea: Older than the first records. That shouldn't be possible.
 @left seorin
 Seorin: Like the man in the old story.
 @left sea
