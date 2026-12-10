@@ -6,7 +6,7 @@
 @cast gravel Gravel
 
 @bg cliffs
-> A Seed with more rockfall than usual.
+> A week of heavy rockfall.
 > A cart comes down the path, pushed by people who collect whatever falls.
 @left seorin
 @right sea
@@ -35,7 +35,7 @@ Gravel: Pip. What did I tell you about picking up things that are still warm?
 Pip: That they sell for more?
 Gravel: ...That we ask first. Then we charge.
 @right sea
-Sea: That notebook holds three Seeds of notes. Every rockfall, every angle.
+Sea: That notebook has three weeks of notes in it. Every rockfall, every angle.
 @right gravel
 Gravel: Then it's worth something. Come by the yard. We'll talk.
 > The Reclaimers roll on down the mountain, singing a song about scrap.

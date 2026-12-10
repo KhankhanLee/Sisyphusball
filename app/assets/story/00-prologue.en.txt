@@ -29,17 +29,17 @@ Sea: Someone above us lost that rock. And we paid for it.
 Seorin: Morrow's fine.
 Sea: Morrow?
 Seorin: Our stone. I named it.
-Sea: Our stone is at the bottom of the mountain. Technically, that's a different stone now.
+Sea: Our stone is back at the bottom. Technically, that makes it a different stone.
 Seorin: Same one. It knows the way.
 Sea: Stones don't know anything. They roll.
 
 @right bram
 Bram: Done bickering? Some of us have a shop to run.
-Bram: A new Seed opens every week. Until then, I've got work for anyone still pushing.
+Bram: The mountain reshapes itself every week. A new Seed, we call it. Until then, I've got work for anyone still pushing.
 Bram: First job's easy. Go up, come back down, tell me what you saw.
 @right sea
 Seorin: Let's keep moving.
-Sea: Let's find out why first.
+Sea: First I want to know why the rocks keep falling.
 
 @bg foothills
 > Partway up, at the edge of the path, someone is pushing.

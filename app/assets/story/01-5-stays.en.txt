@@ -23,12 +23,12 @@ Gravel: ...And that I didn't stop her. Note that too.
 @right bram
 > Back at the Landing, Sea sets the stone on the table.
 @left sea
-Sea: Someone notched every meter of this. Long before the first record.
-Sea: This mountain is made of old stones.
+Sea: Someone marked every meter they climbed on this. Long before the first records.
+Sea: This whole mountain might be made of old stones. Other people's.
 Sea: Maybe the old story isn't just a story.
 > Bram's face goes still, just for a moment.
 Bram: ...Long day. Go get some sleep.
-> A letter is pinned to the board, sealed in ink and paper. The Archivists.
+> A letter waits on the board, stamped with the Archivists' seal.
 Sea: "We hear you found something old."
 @left seorin
 Seorin: Word travels fast.
