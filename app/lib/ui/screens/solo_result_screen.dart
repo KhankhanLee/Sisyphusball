@@ -29,6 +29,9 @@ class SoloResultScreen extends StatelessWidget {
     this.onCarve,
     this.newChapter,
     this.onReadChapter,
+    this.firstClimb = false,
+    this.nextChapterIn,
+    this.goalFeat,
   });
 
   final int score;
@@ -49,6 +52,15 @@ class SoloResultScreen extends StatelessWidget {
   /// The title of a chapter this climb opened, if any.
   final String? newChapter;
   final VoidCallback? onReadChapter;
+
+  /// The player's very first climb: explain what a fall takes and leaves.
+  final bool firstClimb;
+
+  /// Meters of total distance until the next chapter opens, if one will.
+  final int? nextChapterIn;
+
+  /// The feat to aim for next (see goals.dart), if any.
+  final String? goalFeat;
 
   String get _verdict {
     final r = result;
@@ -77,6 +89,15 @@ class SoloResultScreen extends StatelessWidget {
       Text(_verdict,
           textAlign: TextAlign.center,
           style: TextStyle(color: result?.isBest == true ? Palette.accent : Palette.muted)),
+      _WhatStays(
+        total: standing.totalMeters,
+        runs: standing.runs,
+        // the server has counted this climb into the total: show it arrive
+        added: result?.standing != null ? score : 0,
+        firstClimb: firstClimb,
+        nextChapterIn: nextChapterIn,
+        goalFeat: goalFeat,
+      ),
       _TierCard(best: standing.best),
       if (rank != null)
         Text(Copy.rank(rank, players),
@@ -84,8 +105,6 @@ class SoloResultScreen extends StatelessWidget {
       if (standing.weekRank case final weekRank?)
         Text(Copy.weekRank(weekRank, standing.weekBest),
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.accent)),
-      const SizedBox(height: 4),
-      Text(Copy.lifetime(standing.totalMeters, standing.runs), textAlign: TextAlign.center, style: TextStyles.small),
       for (final id in result?.newFeats ?? const <String>[])
         if (featById(id) case final feat?)
           Padding(
@@ -112,6 +131,92 @@ class SoloResultScreen extends StatelessWidget {
       GameButton(Copy.home, onPressed: onHome),
     ]);
   }
+}
+
+/// The one number a fall never takes back: the total distance pushed,
+/// with this climb's meters arriving in it, and what that total opens next.
+class _WhatStays extends StatelessWidget {
+  const _WhatStays({
+    required this.total,
+    required this.runs,
+    required this.added,
+    required this.firstClimb,
+    this.nextChapterIn,
+    this.goalFeat,
+  });
+
+  final int total, runs, added;
+  final bool firstClimb;
+  final int? nextChapterIn;
+  final String? goalFeat;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0x0FFFFFFF),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: firstClimb ? Palette.accent : Palette.hairline),
+        ),
+        child: Column(children: [
+          Text(Copy.whatStays.toUpperCase(),
+              style: const TextStyle(fontSize: 11, letterSpacing: 1.6, fontWeight: FontWeight.w800, color: Palette.accent)),
+          const SizedBox(height: 4),
+          TweenAnimationBuilder<int>(
+            key: ValueKey(added),
+            tween: IntTween(begin: max(0, total - added), end: total),
+            duration: Duration(milliseconds: added == 0 ? 0 : 700 + min(added, 100) * 6),
+            curve: Curves.easeOutCubic,
+            builder: (context, shown, _) => Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(Copy.meters(shown),
+                    style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Palette.ink, height: 1.1)),
+                if (added > 0) ...[
+                  const SizedBox(width: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Text('+${Copy.meters(added)}',
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Palette.accent)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text('${Copy.totalPushed} · ${Copy.climbs(runs)}', textAlign: TextAlign.center, style: TextStyles.small),
+          const SizedBox(height: 8),
+          Text(firstClimb ? Copy.firstFallLesson : Copy.totalNeverFalls,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: firstClimb ? 14 : 12,
+                  height: 1.4,
+                  fontWeight: firstClimb ? FontWeight.w600 : FontWeight.w400,
+                  color: firstClimb ? Palette.ink : Palette.muted)),
+          if (nextChapterIn case final left?) ...[
+            const SizedBox(height: 8),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.menu_book, size: 14, color: Palette.accent),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(Copy.nextChapterIn(left),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.accent)),
+              ),
+            ]),
+          ],
+          if (goalFeat case final goal?) ...[
+            const SizedBox(height: 4),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.flag, size: 14, color: Palette.muted),
+              const SizedBox(width: 6),
+              Flexible(child: Text(Copy.goal(goal), style: TextStyles.small)),
+            ]),
+          ],
+        ]),
+      );
 }
 
 class _TierCard extends StatelessWidget {

@@ -232,11 +232,24 @@ abstract final class Copy {
 
   static String rank(int rank, int players) => _t('Rank $rank of $players', '$players명 중 $rank위');
 
-  static String lifetime(int meters, int runs) => _t(
-      'You have pushed ${_n(meters)}m over $runs ${runs == 1 ? 'climb' : 'climbs'}.\n'
-          'Every one of those stones is at the bottom.',
-      '$runs번의 등반으로 ${_n(meters)}m를 밀었어요.\n'
-          '그 돌들은 모두 바닥에 있어요.');
+  // what a fall leaves behind
+  static String get whatStays => _t('What stays', '남는 것');
+  static String get totalPushed => _t('Total distance pushed', '지금까지 밀어 올린 거리');
+  static String climbs(int runs) => _t('$runs ${runs == 1 ? 'climb' : 'climbs'}', '$runs번의 등반');
+  static String get firstFallLesson => _t(
+      'When the stone falls, the climb\'s height goes back to zero.\nThe distance you pushed never does.',
+      '돌이 떨어지면 이번 판 높이는 0으로 돌아가요.\n하지만 밀어 올린 거리는 절대 줄지 않아요.');
+  static String get totalNeverFalls =>
+      _t('Every stone is at the bottom. This number never goes down.', '돌은 모두 바닥에 있어요. 이 숫자만은 줄지 않아요.');
+  static String nextChapterIn(int meters) =>
+      _t('Next chapter of the story in ${_n(meters)}m', '다음 이야기까지 ${_n(meters)}m');
+
+  /// The next thing to aim for, while the player is still finding their feet.
+  static String goal(String featId) => switch (featId) {
+        'wall' => _t('Goal: steer through a wall (from 60m)', '목표: 벽의 틈 통과하기 (60m부터)'),
+        'hundred' => _t('Goal: reach 100m', '목표: 100m 도달하기'),
+        _ => _t('Goal: reach 200m', '목표: 200m 도달하기'),
+      };
 
   // carve the mountain (Pi payments)
   static String get carve => _t('Carve the Mountain', '산에 새기기');
@@ -303,10 +316,12 @@ abstract final class Copy {
   static String companionName(String who) => who == 'sea' ? _t('Sea', '세아') : _t('Seorin', '서린');
 
   /// Lines for [who] ('seorin' or 'sea') after a climb that ended [how]:
-  /// crash, gaveUp, best or struggling (three short climbs in a row).
+  /// crash, gaveUp, best, struggling (three short climbs in a row) or first
+  /// (the player's very first climb).
   static List<String> companionLines(String who, String how) {
     final ko = _ko;
     return switch ((who, how)) {
+      ('seorin', 'first') => ko ? ['잃은 건 숫자야. 길이 아니고. 다시 가자.'] : ['We lose the number. Not the way. Again.'],
       ('seorin', 'best') => ko ? ['어제보다 높아. 좋아.', '가까워졌어. 계속 가자.'] : ['Higher than yesterday. Good.', 'Closer. Keep moving.'],
       ('sea', 'best') => ko
           ? ['신기록. 통계적으로 보면 내 덕이야.', '해발 0에 조금 가까워졌어. 아직 0은 아니지만.']

@@ -59,6 +59,19 @@ class StoryLibrary extends ChangeNotifier {
   /// Open chapters not read yet, in order.
   List<Chapter> unread(Standing s) => [for (final c in chapters) if (isOpen(c, s) && !isRead(c)) c];
 
+  /// Meters of total distance still to push before the next chapter that
+  /// opens by distance; null when none is left to open that way.
+  int? metersToNextChapter(Standing s) {
+    int? left;
+    for (final c in chapters) {
+      if (c.unlock case TotalUnlock(:final meters) when s.totalMeters < meters) {
+        final more = meters - s.totalMeters;
+        if (left == null || more < left) left = more;
+      }
+    }
+    return left;
+  }
+
   Chapter? byId(String id) => chapters.where((c) => c.id == id).firstOrNull;
 
   Future<void> markRead(Chapter c) async {

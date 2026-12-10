@@ -6,6 +6,7 @@ import 'package:sisyphus_core/sisyphus_core.dart';
 import '../../audio/sfx.dart';
 import '../../copy.dart';
 import '../../game/game_controller.dart';
+import '../../models/goals.dart';
 import '../../models/player_model.dart';
 import '../../models/presence_model.dart';
 import '../theme.dart';
@@ -125,6 +126,8 @@ class _MilestonesState extends State<_Milestones> {
       _rankShown = tierFor(_bestBefore).min;
       _bestShown = false;
       _message = null;
+      // a new player sees what to aim for as the climb begins
+      if (nextGoalFeat(widget.player.standing) case final goal?) _say(Copy.goal(goal), chime: false);
     }
     final score = lane.climber.score;
     if (!_bestShown && _bestBefore > 0 && score > _bestBefore) {
@@ -157,9 +160,9 @@ class _MilestonesState extends State<_Milestones> {
     );
   }
 
-  void _say(String message) {
+  void _say(String message, {bool chime = true}) {
     _message = message;
     _at = widget.game.clock;
-    Sfx.current?.milestone();
+    if (chime) Sfx.current?.milestone();
   }
 }
