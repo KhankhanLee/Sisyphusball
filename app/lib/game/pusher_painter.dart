@@ -11,7 +11,8 @@ import 'package:sisyphus_core/sisyphus_core.dart';
 /// figure is drawn in that character and skin; without one, as a plain
 /// figure in [tint] (the 2P lanes). With a [sprite] (that look's picture),
 /// the picture stands under the stone, holding it up. [lean] tilts the
-/// figure about its feet (radians, clockwise).
+/// figure about its feet (radians, clockwise); [squash] crouches it (below
+/// 0) or stretches it up (above 0), about the feet as well.
 void paintPusher(Canvas canvas,
     {required double x,
     required double top,
@@ -19,14 +20,18 @@ void paintPusher(Canvas canvas,
     Look? look,
     Color? tint,
     ui.Image? sprite,
-    double lean = 0}) {
+    double lean = 0,
+    double squash = 0}) {
   final drawSprite = look != null && sprite != null;
-  if (lean != 0) {
+  squash = squash.clamp(-0.3, 0.3);
+  final moved = lean != 0 || squash != 0;
+  if (moved) {
     final feet = Offset(x, top + s * (drawSprite ? 3.9 : 2.7));
     canvas
       ..save()
       ..translate(feet.dx, feet.dy)
       ..rotate(lean)
+      ..scale(1 - squash * 0.5, 1 + squash)
       ..translate(-feet.dx, -feet.dy);
   }
   if (drawSprite) {
@@ -34,7 +39,7 @@ void paintPusher(Canvas canvas,
   } else {
     _paintFigure(canvas, x: x, top: top, s: s, look: look, tint: tint);
   }
-  if (lean != 0) canvas.restore();
+  if (moved) canvas.restore();
 }
 
 void _paintFigure(Canvas canvas, {required double x, required double top, required double s, Look? look, Color? tint}) {

@@ -112,7 +112,7 @@ class _LanePainter {
     canvas
       ..save()
       ..clipRect(rect)
-      ..translate(rect.left + sin(climber.t * 83) * quake, cos(climber.t * 71) * quake);
+      ..translate(rect.left + sin(climber.t * 83) * quake, cos(climber.t * 71) * quake + lane.cameraKick.value * scale);
     _path();
     _scree();
     _ground();
@@ -516,13 +516,14 @@ class _LanePainter {
   /// Sisyphus, leaning into the stone from below. He stays where the stone
   /// slipped away from him.
   void _figure(Color color, Look? look, ui.Image? sprite) => paintPusher(canvas,
-      x: ballX,
+      x: lane.figureX.value * w,
       top: toScreen(lane.viewFigureY) + stoneRadius,
       s: scale * 0.5,
       look: look,
       tint: color,
       sprite: sprite,
-      lean: lane.lean);
+      lean: lane.lean,
+      squash: lane.figureSquash.value);
 
   void _dust() {
     for (final d in lane.dust) {
@@ -538,6 +539,13 @@ class _LanePainter {
   void _stone() {
     final center = Offset(ballX, toScreen(lane.viewY));
     final r = stoneRadius;
+    // squash and stretch along the climb, keeping roughly the same bulk
+    final squash = lane.stoneSquash.value.clamp(-0.35, 0.35);
+    canvas
+      ..save()
+      ..translate(center.dx, center.dy)
+      ..scale(1 - squash * 0.6, 1 + squash)
+      ..translate(-center.dx, -center.dy);
     canvas
       ..drawCircle(
           center,
@@ -578,6 +586,7 @@ class _LanePainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = max(1.5, r * 0.1)
           ..color = look.glow.withValues(alpha: 0.45));
+    canvas.restore();
   }
 
   /// The will as a ring around the stone: it empties while nobody pushes and
