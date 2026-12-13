@@ -150,6 +150,14 @@ class _GameShellState extends State<GameShell> {
     if (price == null) return;
     final text = await showCarveDialog(context, height: height, price: price);
     if (text == null || !mounted) return;
+    try {
+      await s.carve.check(text: text, height: height); // refused words never open the wallet
+    } on ApiException catch (e) {
+      _toast(e.status == 429 ? Copy.carveDailyLimit : Copy.carveRefused);
+      return;
+    } catch (_) {
+      // could not ask: the server checks again when the payment is approved
+    }
     s.screens.setCarving(carving: true);
     final outcome = await s.carve.carve(text: text, height: height, price: price);
     s.screens.setCarving(carving: false, carved: outcome == PaymentOutcome.completed);
@@ -162,6 +170,29 @@ class _GameShellState extends State<GameShell> {
         PaymentOutcome.failed => Copy.carveFailed,
       }),
     ));
+  }
+
+  Future<void> _report(Carving carving) async {
+    final ref = carving.ref;
+    if (ref == null) return;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(Copy.reportTitle),
+        content: Text('“${carving.text}”\n\n${Copy.reportBody}'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(Copy.carveCancel)),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(Copy.report)),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    try {
+      await s.carve.report(ref);
+      _toast(Copy.reported);
+    } catch (_) {
+      _toast(Copy.reportFailed);
+    }
   }
 
   Future<void> _wear(Skin skin) async {
@@ -331,6 +362,9 @@ class _GameShellState extends State<GameShell> {
             leaderboard: s.leaderboard,
             presence: s.presence,
             me: s.player.username,
+            carvings: s.carvings.carvings,
+            // reporting takes a Pi account; guests are cheap to make
+            onReport: s.player.isPi ? _report : null,
             onBack: s.screens.closeHallOfFame,
           ),
       };

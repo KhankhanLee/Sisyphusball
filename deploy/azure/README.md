@@ -89,7 +89,7 @@ cd Sisyphusball/deploy/azure
 | 질문 | 입력 |
 | --- | --- |
 | Domain | 3단계에서 만든 주소 (`https://` 없이) |
-| Contact email | 엔터 → `hajinchoi139@gmail.com` |
+| Contact email | Privacy/Terms에 **공개로** 보일 연락처 이메일. 비워 두면 Pi Browser 앱 페이지로 안내하는 문장이 들어갑니다 |
 
 1분쯤 뒤 브라우저에서 `https://<주소>/privacy`가 열리면 배포 성공입니다. 🎉
 
@@ -148,6 +148,17 @@ sudo docker compose up -d
 ```
 Mainnet 앱 지갑이 승인되면 같은 방법으로 `PI_API_KEY=<Mainnet 앱 키>`를 넣으면 Mainnet에서도 켜집니다.
 새긴 글귀는 `data/carvings.json` (Testnet은 `data-testnet/carvings.json`)에 저장됩니다.
+
+**글귀 관리.** 욕설·광고·도박·연락처·@멘션·긴 숫자는 결제 전에 거절되고, 한 사람이 하루 3번까지만 새길 수 있습니다.
+플레이어는 명예의 전당 → **새겨진 말** 탭에서 신고할 수 있고, 서로 다른 Pi 유저 3명이 신고하면 자동으로 숨겨집니다(삭제가 아니라 숨김).
+운영자가 직접 보고 숨기거나 되살리려면 `.env`에 긴 무작위 `ADMIN_TOKEN`을 넣고 `sudo docker compose up -d` 후:
+```bash
+TOKEN=$(grep '^ADMIN_TOKEN=' .env | cut -d= -f2)
+curl -s -H "X-Admin-Token: $TOKEN" https://<주소>/api/admin/carvings            # 신고 수(reports)와 hidden 확인
+curl -s -H "X-Admin-Token: $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"ref":"<ref>","hidden":true}' https://<주소>/api/admin/carvings/hide     # false면 되살리기
+```
+금지어를 더하려면 `.env`에 `CARVING_BLOCKLIST=단어1,단어2`.
 
 ### 캐릭터·스킨 상점
 

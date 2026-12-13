@@ -13,6 +13,14 @@ class CarveService {
   final ApiClient _api;
   final PayWithPi _pay;
 
+  /// Asks the server whether [text] may be carved at [height] before the
+  /// wallet opens; throws the server's [ApiException] when it may not.
+  Future<void> check({required String text, required int height}) =>
+      _api.post('/api/carvings/check', {'text': text.trim(), 'height': height});
+
+  /// Reports someone else's carving. Throws [ApiException] on refusal.
+  Future<void> report(String ref) => _api.post('/api/carvings/report', {'ref': ref});
+
   Future<PaymentOutcome> carve({required String text, required int height, required double price}) => _pay(
         PaymentRequest(
           amount: price,

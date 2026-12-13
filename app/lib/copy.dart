@@ -266,6 +266,21 @@ abstract final class Copy {
   static String get carveCancelled => _t('Nothing was carved. No Pi was spent.', '아무것도 새기지 않았어요. Pi도 쓰지 않았어요.');
   static String get carveFailed => _t('Could not carve. If Pi was spent, it will be finished at your next sign-in.',
       '새기지 못했어요. Pi가 나갔다면 다음 로그인 때 마무리돼요.');
+  static String get carveRefused => _t('Those words cannot be carved. No links, contacts, ads or abuse.',
+      '그 말은 새길 수 없어요. 링크, 연락처, 광고, 욕설은 안 돼요.');
+  static String get carveDailyLimit =>
+      _t('Three carvings a day at most. Come back tomorrow.', '하루에 세 번까지 새길 수 있어요. 내일 다시 와 주세요.');
+  static String get carvingsTab => _t('Carvings', '새겨진 말');
+  static String get noCarvings => _t('Nothing carved yet.', '아직 새겨진 말이 없어요.');
+  static String get report => _t('Report', '신고');
+  static String get reportTitle => _t('Report these words?', '이 말을 신고할까요?');
+  static String get reportBody => _t(
+      'Report carvings with abuse, ads, contacts or harassment. Three reports hide them until they are reviewed.',
+      '욕설, 광고, 연락처, 괴롭힘이 담긴 말을 신고해 주세요. 세 명이 신고하면 검토 전까지 숨겨져요.');
+  static String get reported => _t('Reported. Thank you.', '신고했어요. 고마워요.');
+  static String get reportFailed => _t('Could not report it.', '신고하지 못했어요.');
+  static String carvingBy(String name, int height) => _t('$name · ${height}m', '$name · ${height}m');
+
   static String get carvedHere => _t('Your words are on the mountain.', '당신의 말이 산에 있어요.');
 
   static String carveHintLine(double price) => _t('${_pi(price)} · words that stay', '${_pi(price)} · 남는 말');
@@ -316,12 +331,37 @@ abstract final class Copy {
   static String companionName(String who) => who == 'sea' ? _t('Sea', '세아') : _t('Seorin', '서린');
 
   /// Lines for [who] ('seorin' or 'sea') after a climb that ended [how]:
-  /// crash, gaveUp, best, struggling (three short climbs in a row) or first
-  /// (the player's very first climb).
+  /// crash (on a rock), rockfall, gate, close (just short of the best),
+  /// gaveUp, best, struggling (three short climbs in a row), memory (after
+  /// chapter 1: what happened in it) or first (the very first climb).
   static List<String> companionLines(String who, String how) {
     final ko = _ko;
     return switch ((who, how)) {
       ('seorin', 'first') => ko ? ['잃은 건 숫자야. 길이 아니고. 다시 가자.'] : ['We lose the number. Not the way. Again.'],
+      ('seorin', 'rockfall') => ko
+          ? ['위에서 떨어진 거야. 우리 탓은 아니지만, 우리 0이야.', '다음엔 먼지를 봐. 돌보다 먼저 알려 줘.']
+          : ['It fell from above. Not our fault. Still our zero.', 'Watch the dust next time. It falls before the rock does.'],
+      ('sea', 'rockfall') => ko
+          ? ['낙석 줄이야. 먼지가 먼저, 돌이 나중. 시간 재 놨어.', '위에서 누가 놓쳤고, 이번엔 우리가 놓쳤네.']
+          : ['A rockfall column. Dust first, rock second. I timed it.', 'Someone up there lost theirs. Now we lost ours.'],
+      ('seorin', 'gate') => ko
+          ? ['틈은 있었어. 다음엔 더 일찍 찾자.', '벽은 안 움직여. 대부분은. 미리 맞춰 두자.']
+          : ['The gap was there. We find it sooner next time.', 'Walls don\'t move. Mostly. Line up early.'],
+      ('sea', 'gate') => ko
+          ? ['틈을 돌 하나 차이로 놓쳤어. 말 그대로.', '벽 앞에서 꺾지 말고, 벽 전에 꺾어.']
+          : ['Missed the opening by one stone\'s width. Literally.', 'Steer before the wall, not at it.'],
+      ('seorin', 'close') => ko
+          ? ['그만큼 가까웠어. 산도 알아챘을걸.', '거의 다 왔어. \'거의\'도 방향이야.']
+          : ['That close. The mountain noticed.', 'Almost. Almost is a direction.'],
+      ('sea', 'close') => ko
+          ? ['최고 기록까지 몇 미터. 통계적으로는 다음 판이야.', '너무 가까워서 그래프 그리다 멈출 뻔했어.']
+          : ['A few meters short of your best. Statistically, next time.', 'So close I almost stopped graphing.'],
+      ('seorin', 'memory') => ko
+          ? ['핍이었으면 저 돌도 주워 갔겠지.', '모로우는 또 바닥이야. 그래도 같은 돌이야.']
+          : ['Pip would have picked that one up.', 'Morrow\'s at the bottom again. Same stone.'],
+      ('sea', 'memory') => ko
+          ? ['옛 돌 얘기만 나오면 브램이 조용해져. 이상하지 않아?', '아키비스트한테선 아직 답이 없어. 날짜 세는 중이야.']
+          : ['Bram goes quiet whenever old stones come up. Odd, no?', 'Still no word from the Archivists. I\'m counting days.'],
       ('seorin', 'best') => ko ? ['어제보다 높아. 좋아.', '가까워졌어. 계속 가자.'] : ['Higher than yesterday. Good.', 'Closer. Keep moving.'],
       ('sea', 'best') => ko
           ? ['신기록. 통계적으로 보면 내 덕이야.', '해발 0에 조금 가까워졌어. 아직 0은 아니지만.']
@@ -384,6 +424,10 @@ abstract final class Copy {
   static String ghostLabel(String name) => '#1 $name';
   static String ghostAhead(String name, int m) => _t('$name ▲ ${m}m ahead', '$name ▲ ${m}m 앞');
   static String ghostBehind(String name, int m) => _t('$name ▼ ${m}m behind', '$name ▼ ${m}m 뒤');
+  static String ghostWaited(double seconds) {
+    final s = seconds.toStringAsFixed(1);
+    return _t('waited ${s}s', '$s초 기다림');
+  }
 
   // markers drawn on the mountain
   static String myBestMarker(int best) => _t('My best ${best}m', '내 최고 ${best}m');

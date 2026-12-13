@@ -58,6 +58,99 @@ void main() {
     test('keeps non-Latin text', () => expect(cleanCarvingText('정상은 없다'), '정상은 없다'));
   });
 
+  group('carvingProblem', () {
+    test('lets ordinary words through', () {
+      for (final ok in ['Still pushing.', '정상은 없다', 'One must imagine Sisyphus happy', 'Week 2972, 140m']) {
+        expect(carvingProblem(ok), isNull, reason: ok);
+      }
+    });
+    test('refuses abuse, ads, contacts and mentions, however they are spaced', () {
+      for (final bad in ['f u c k this', '시 발', '카지노 가입', 'join my Telegram', '010-1234-5678', 'thanks @bob']) {
+        expect(carvingProblem(bad), isNotNull, reason: bad);
+      }
+    });
+    test('takes extra words from the operator', () {
+      expect(carvingProblem('buy pinecoin', blocked: ['pinecoin']), isNotNull);
+    });
+  });
+
+  group('moderation', () {
+    final now = DateTime.utc(2026, 12, 13, 12);
+    late CarvingStore store;
+    late CarvingService service;
+    const alice = Identity(uid: 'pi:alice', username: 'alice');
+    Identity pioneer(int i) => Identity(uid: 'pi:p$i', username: 'p$i');
+
+    setUp(() {
+      store = CarvingStore();
+      service = CarvingService(store, price: 1, bestOf: (_) => 50, now: () => now);
+    });
+
+    Future<Carving> carve(String id, {Identity who = alice, Duration ago = Duration.zero}) async {
+      final c = Carving(
+          id: id, uid: who.uid, username: who.username, height: 9, text: 'hi', at: now.subtract(ago).millisecondsSinceEpoch);
+      await store.add(c);
+      return c;
+    }
+
+    test('three carvings a day at most, refused before any wallet opens', () async {
+      await carve('a', ago: const Duration(hours: 30)); // yesterday's does not count
+      await carve('b');
+      await carve('c');
+      expect(service.check(alice, {'text': 'one more', 'height': 9}).text, 'one more');
+      await carve('d');
+      expect(() => service.check(alice, {'text': 'one more', 'height': 9}),
+          throwsA(isA<HttpError>().having((e) => e.status, 'status', 429)));
+      expect(() => service.check(pioneer(1), {'text': 'casino night', 'height': 9}),
+          throwsA(isA<HttpError>().having((e) => e.status, 'status', 400)));
+    });
+
+    test('three different reporters hide a carving; the same one twice counts once', () async {
+      final c = await carve('a');
+      final events = <ServerEvent>[];
+      service.attach(CallbackObserver(events.add));
+      await service.report(pioneer(1), c.ref);
+      await service.report(pioneer(1), c.ref);
+      await service.report(pioneer(2), c.ref);
+      expect(service.carvings, hasLength(1));
+      await service.report(pioneer(3), c.ref);
+      expect(service.carvings, isEmpty);
+      expect(service.everything.single.hidden, isTrue, reason: 'kept for review');
+      expect(events.whereType<CarvingsChanged>().single.carvings, isEmpty);
+    });
+
+    test('guests, the carver and unknown refs cannot report', () async {
+      final c = await carve('a');
+      Future<void> report(Identity who, Object? ref) => service.report(who, ref);
+      expect(() => report(const Identity(uid: 'guest:1', username: 'g', guest: true), c.ref),
+          throwsA(isA<HttpError>().having((e) => e.status, 'status', 403)));
+      expect(() => report(alice, c.ref), throwsA(isA<HttpError>().having((e) => e.status, 'status', 400)));
+      expect(() => report(pioneer(1), 'nope'), throwsA(isA<HttpError>().having((e) => e.status, 'status', 404)));
+    });
+
+    test('an operator hides and restores', () async {
+      final c = await carve('a');
+      await service.setHidden(c.ref, hidden: true);
+      expect(service.carvings, isEmpty);
+      await service.setHidden(c.ref, hidden: false);
+      expect(service.carvings, hasLength(1));
+    });
+
+    test('reports and hiding survive a restart', () async {
+      final path = '${Directory.systemTemp.createTempSync('carvings').path}/carvings.json';
+      final saved = CarvingStore(path: path);
+      final s = CarvingService(saved, price: 1, bestOf: (_) => 50);
+      await saved.add(Carving(id: 'a', uid: 'pi:alice', username: 'alice', height: 3, text: 'hi', at: 1));
+      await s.report(pioneer(1), saved.all.single.ref);
+      await s.setHidden(saved.all.single.ref, hidden: true);
+      final again = CarvingStore(path: path);
+      await again.load();
+      expect(again.all.single.hidden, isTrue);
+      expect(again.all.single.reporters, {'pi:p1'});
+      expect(again.all.single.uid, 'pi:alice');
+    });
+  });
+
   group('CarvingService via PaymentDesk', () {
     late FakePi pi;
     late CarvingService service;
@@ -149,7 +242,7 @@ void main() {
   test('CarvingStore survives a restart', () async {
     final dir = await Directory.systemTemp.createTemp('carvings');
     final path = '${dir.path}/carvings.json';
-    await CarvingStore(path: path).add(const Carving(id: 'p', username: 'a', height: 3, text: 'hi', at: 1));
+    await CarvingStore(path: path).add(Carving(id: 'p', username: 'a', height: 3, text: 'hi', at: 1));
     final again = CarvingStore(path: path);
     await again.load();
     expect(again.all.single.text, 'hi');
@@ -190,6 +283,46 @@ void main() {
       final list = await call('GET', '/api/carvings');
       expect((list['carvings'] as List).single, containsPair('height', 20));
       expect((list['carvings'] as List).single.containsKey('id'), isFalse, reason: 'payment ids stay private');
+
+      expect((await call('POST', '/api/carvings/check', body: {'text': 'casino', 'height': 5}, token: token))['status'], 400);
+      expect((await call('POST', '/api/carvings/check', body: {'text': 'again', 'height': 5}, token: token))['ok'], true);
+      final ref = (list['carvings'] as List).single['ref'] as String;
+      expect((await call('POST', '/api/carvings/report', body: {'ref': ref}, token: token))['status'], 400,
+          reason: 'not your own');
+      expect((await call('GET', '/api/admin/carvings'))['status'], 404, reason: 'no ADMIN_TOKEN: no admin routes');
+    } finally {
+      app.close();
+      await server.close(force: true);
+    }
+  });
+
+  test('HTTP: the operator lists and hides carvings with the admin token', () async {
+    final store = CarvingStore();
+    await store.add(Carving(id: 'p1', uid: 'pi:bob', username: 'bob', height: 4, text: 'hi', at: 1));
+    final app = SisyphusServer(
+      config: const ServerConfig(adminToken: 'sesame'),
+      repository: InMemoryScoreRepository(),
+      carvingStore: store,
+      log: IOSink(StreamController<List<int>>().sink),
+    );
+    final server = await io.serve(app.handler, InternetAddress.loopbackIPv4, 0);
+    final base = Uri.parse('http://127.0.0.1:${server.port}');
+    Future<http.Response> admin(String method, String path, {String token = 'sesame', Object? body}) async {
+      final req = http.Request(method, base.resolve(path))
+        ..headers['Content-Type'] = 'application/json'
+        ..headers['X-Admin-Token'] = token;
+      if (body != null) req.body = jsonEncode(body);
+      return http.Response.fromStream(await req.send());
+    }
+
+    try {
+      expect((await admin('GET', '/api/admin/carvings', token: 'wrong')).statusCode, 403);
+      final list = jsonDecode((await admin('GET', '/api/admin/carvings')).body)['carvings'] as List;
+      expect(list.single, containsPair('reports', 0));
+      final ref = list.single['ref'];
+      expect((await admin('POST', '/api/admin/carvings/hide', body: {'ref': ref})).statusCode, 200);
+      final public = jsonDecode((await http.get(base.resolve('/api/carvings'))).body)['carvings'] as List;
+      expect(public, isEmpty);
     } finally {
       app.close();
       await server.close(force: true);

@@ -11,9 +11,12 @@ class CarvingStore {
   final int limit;
   final List<Carving> _items = [];
 
+  /// Every carving, hidden ones included, oldest first.
   List<Carving> get all => List.unmodifiable(_items);
 
   bool has(String id) => _items.any((c) => c.id == id);
+
+  Carving? byRef(String ref) => _items.where((c) => c.ref == ref).firstOrNull;
 
   Future<void> load() async {
     final p = path;
@@ -29,6 +32,11 @@ class CarvingStore {
   Future<void> add(Carving c) async {
     _items.add(c);
     if (_items.length > limit) _items.removeRange(0, _items.length - limit);
+    await save();
+  }
+
+  /// Writes the file after a carving changed (reported, hidden).
+  Future<void> save() async {
     final p = path;
     if (p == null) return;
     final file = File(p);

@@ -5,6 +5,7 @@ import 'package:sisyphus_core/sisyphus_core.dart';
 
 import '../data/models.dart' show GhostRun;
 import '../events.dart';
+import 'ghost_route.dart';
 import 'scene.dart';
 import 'scenery.dart';
 import 'spring.dart';
@@ -61,6 +62,9 @@ class Lane {
   ReplayClimber? ghost;
   String ghostName = '';
   int ghostFrames = 0;
+
+  /// The line that climb took, drawn ahead of the stone.
+  GhostRoute? ghostRoute;
 
   // Where things were one frame earlier, and how far the screen is between
   // that frame and the latest (0..1): drawing blends the two, so a display
@@ -123,6 +127,9 @@ class Lane {
   final cameraKick = Spring(stiffness: 260, damping: 17);
 
   bool _wasPushing = false;
+
+  /// What the stone struck this climb ('rock', 'gate', 'rockfall'), if anything.
+  String? crashCause;
   final dust = <Dust>[];
 }
 
@@ -208,6 +215,7 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
         [for (final l in lanes) l.climber.score],
         [for (final l in lanes) l.log],
         [for (final l in lanes) l.climber.gaveUp],
+        [for (final l in lanes) l.crashCause],
       ));
     }
     notifyListeners();
@@ -236,6 +244,7 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
       }
       if (ev.gained > 0) notify(MeterGained(i, c.score));
       if (ev.crashed) {
+        lane.crashCause = _struck(c);
         _crashEffects(lane);
         notify(StoneCrashed(i, c.score));
       }
@@ -262,8 +271,21 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
       lanes.first
         ..ghost = ReplayClimber(Mountain(seed, mountainVersion), g.inputs)
         ..ghostName = g.username
-        ..ghostFrames = g.frames;
+        ..ghostFrames = g.frames
+        ..ghostRoute = _routeOf(g);
     }
+  }
+
+  GhostRun? _tracedRun;
+  GhostRoute? _traced;
+
+  /// The best climb's line, worked out once per ghost (not every climb).
+  GhostRoute _routeOf(GhostRun g) {
+    if (!identical(g, _tracedRun)) {
+      _traced = GhostRoute.trace(Mountain(g.seed, g.version), g.inputs, g.frames);
+      _tracedRun = g;
+    }
+    return _traced!;
   }
 
   // The camera follows the stone, faster while it tumbles down.
@@ -293,6 +315,15 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
 
   /// How long a zone's name shows (s).
   static const bannerTime = 3.2;
+
+  /// What [c] has just run into, for the companions to talk about.
+  static String? _struck(Climber c) {
+    for (final o in c.mountain.inRange(c.y - 1.5, c.y + 1.5)) {
+      if (!o.hits(c.t, c.y, c.x)) continue;
+      return switch (o) { Gate() => 'gate', Rockfall() => 'rockfall', _ => 'rock' };
+    }
+    return null;
+  }
 
   /// How long a crash freezes its lane (s), the blow before the tumble.
   static const hitStopTime = 0.09;

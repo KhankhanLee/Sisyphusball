@@ -16,6 +16,8 @@ class ServerConfig {
     this.piApiKey = '',
     this.carvePrice = 1,
     this.carvingsFile,
+    this.carvingBlocklist = const [],
+    this.adminToken = '',
     this.nicknames = false,
     this.nicknamesFile,
     this.ghostsFile,
@@ -51,6 +53,11 @@ class ServerConfig {
       piApiKey: env['PI_API_KEY'] ?? '',
       carvePrice: double.tryParse(env['CARVE_PRICE'] ?? '') ?? 1,
       carvingsFile: env['CARVINGS_FILE'] ?? _besideDataFile(env['DATA_FILE'] ?? 'data/scores.json', 'carvings.json'),
+      carvingBlocklist: [
+        for (final w in (env['CARVING_BLOCKLIST'] ?? '').split(','))
+          if (w.trim().isNotEmpty) w.trim(),
+      ],
+      adminToken: env['ADMIN_TOKEN'] ?? '',
       nicknames: flag('NICKNAMES', false),
       nicknamesFile: env['NICKNAMES_FILE'] ?? _besideDataFile(env['DATA_FILE'] ?? 'data/scores.json', 'nicknames.json'),
       ghostsFile: env['GHOSTS_FILE'] ?? _besideDataFile(env['DATA_FILE'] ?? 'data/scores.json', 'ghosts.json'),
@@ -102,6 +109,14 @@ class ServerConfig {
 
   /// Where carvings are persisted; null keeps them in memory only.
   final String? carvingsFile;
+
+  /// Words never carved, on top of the built-in list (CARVING_BLOCKLIST,
+  /// comma-separated).
+  final List<String> carvingBlocklist;
+
+  /// Unlocks the operator's carving moderation (`X-Admin-Token` header).
+  /// Empty turns those routes off.
+  final String adminToken;
 
   /// Pi players choose a nickname that is shown instead of their Pi username.
   final bool nicknames;

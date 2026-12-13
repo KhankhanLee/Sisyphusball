@@ -9,6 +9,7 @@ import 'package:sisyphusball/data/models.dart';
 import 'package:sisyphusball/events.dart';
 import 'package:sisyphusball/copy.dart';
 import 'package:sisyphusball/game/game_controller.dart';
+import 'package:sisyphusball/game/ghost_route.dart';
 import 'package:sisyphusball/models/screen_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -78,6 +79,19 @@ void main() {
     expect(meters, isNotEmpty);
     expect(meters.last, crash.score);
     expect(meters.toSet(), hasLength(meters.length));
+  });
+
+  test('a climb that ends on a rock says what it struck', () {
+    final game = GameController(random: Random(1));
+    final ended = <RunEnded>[];
+    final events = climbUntilCrash(game..attach(CallbackObserver((e) {
+      if (e is RunEnded) ended.add(e);
+    })));
+    expect(events.whereType<StoneCrashed>(), isNotEmpty);
+    for (var i = 0; i < 300 && ended.isEmpty; i++) {
+      game.tick(1 / 60);
+    }
+    expect(ended.single.causes.single, isIn(['rock', 'gate', 'rockfall']));
   });
 
   test('a crash shakes the lane and throws up dust that settles', () {
@@ -203,6 +217,48 @@ void main() {
     final other = GameController(seed: first.seed + 1)..ghostRun = game.ghostRun;
     other.start(GameMode.solo);
     expect(other.lanes.single.ghost, isNull);
+  });
+
+  test('the best climber\'s line is laid out ahead: where their stone was at each height', () {
+    final first = GameController(random: Random(4));
+    RunEnded? recorded;
+    first
+      ..attach(CallbackObserver((e) {
+        if (e is RunEnded) recorded = e;
+      }))
+      ..start(GameMode.solo)
+      ..setPushing(0, true);
+    for (var i = 0; i < 60 * 120 && recorded == null; i++) {
+      if (i % 90 == 0) first.steerBy(0, i % 180 == 0 ? 0.3 : -0.3); // weave, so the line bends
+      first.tick(1 / 60);
+    }
+    final log = recorded!.logs.single;
+    final game = GameController(random: Random(5))
+      ..ghostRun = GhostRun(
+          username: 'atlas', score: recorded!.scores.single, seed: first.seed, frames: log.frames, inputs: log.changes);
+    game.start(GameMode.solo);
+    final lane = game.lanes.single;
+    final route = lane.ghostRoute!;
+    expect(route.top, greaterThanOrEqualTo(recorded!.scores.single.toDouble()));
+    expect(route.xAt(route.top + 1), isNull);
+    expect(route.xs.toSet().length, greaterThan(2), reason: 'the line bends where they steered');
+
+    // the line matches the ghost itself as it climbs past each mark
+    var checked = 0;
+    for (var i = 0; i < log.frames && lane.ghostFrames > 0; i++) {
+      final g = lane.ghost!.climber, before = g.max;
+      game.tick(1 / 60);
+      final mark = (before / GhostRoute.step).floor() + 1;
+      if (g.max >= mark * GhostRoute.step && g.state == ClimbState.climbing) {
+        expect(route.xs[mark], g.x);
+        checked++;
+      }
+    }
+    expect(checked, greaterThan(10));
+
+    // worked out once per ghost, not on every climb
+    game.start(GameMode.solo);
+    expect(game.lanes.single.ghostRoute, same(route));
   });
 
   test('on a 120 Hz screen the stone is drawn moving every refresh, not every other one', () {

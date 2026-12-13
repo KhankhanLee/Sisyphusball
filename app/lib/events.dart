@@ -69,7 +69,7 @@ final class ZoneReached extends AppEvent {
 
 /// Every stone of the run is back at the bottom.
 final class RunEnded extends AppEvent {
-  const RunEnded(this.mode, this.scores, [this.logs = const [], this.gaveUp = const []]);
+  const RunEnded(this.mode, this.scores, [this.logs = const [], this.gaveUp = const [], this.causes = const []]);
 
   final GameMode mode;
   final List<int> scores; // one per lane
@@ -79,6 +79,9 @@ final class RunEnded extends AppEvent {
 
   /// Per lane: the climb ended because the will ran out, not on a rock.
   final List<bool> gaveUp;
+
+  /// Per lane: what the stone struck ('rock', 'gate', 'rockfall'), or null.
+  final List<String?> causes;
 }
 
 // ---- from RunReporter ----

@@ -7,6 +7,7 @@ import 'package:sisyphus_core/sisyphus_core.dart';
 import '../ui/theme.dart' show koreanFallback;
 import '../copy.dart';
 import 'game_controller.dart';
+import 'ghost_route.dart';
 import 'pusher_painter.dart';
 import 'scene.dart';
 import 'scenery.dart';
@@ -120,6 +121,7 @@ class _LanePainter {
     _engravings(engravings);
     _markers(markers);
     _rocks();
+    _route();
     _ghosts(ghosts);
     _bestGhost();
     _figure(figure, look, sprite);
@@ -498,6 +500,44 @@ class _LanePainter {
     final sy = center.dy - stoneRadius - 14;
     _text(Copy.ghostLabel(lane.ghostName), Offset(center.dx, sy), gold.withValues(alpha: 0.9 * _belowHud(sy)),
         align: TextAlign.center, bold: true);
+  }
+
+  /// The best climber's line through what is still ahead: golden dots from
+  /// just above the stone up the screen, brightest close by, where the next
+  /// decision is, with a ring where they waited for something to pass. It
+  /// stops where their climb ended.
+  void _route() {
+    final route = lane.ghostRoute;
+    if (route == null || climber.state != ClimbState.climbing) return;
+    final from = max(lo, climber.y + 1.2), to = min(hi, route.top);
+    final dot = Paint()..color = const Color(0xFFE8C46B);
+    final r = max(2.0, stoneRadius * 0.11);
+    for (var y = (from / GhostRoute.step).ceil() * GhostRoute.step; y <= to; y += GhostRoute.step) {
+      final x = route.xAt(y);
+      if (x == null) break;
+      final ahead = y - climber.y;
+      final near = (1 - (ahead - 3) / 14).clamp(0.25, 1.0);
+      final sy = toScreen(y);
+      dot.color = dot.color.withValues(alpha: 0.55 * near * _belowHud(sy));
+      canvas.drawCircle(Offset(x * w, sy), r, dot);
+    }
+    // where they held back: a ring, and for how long
+    for (final (y, seconds) in route.waits) {
+      if (y < from || y > to) continue;
+      final x = route.xAt(y)! * w, sy = toScreen(y);
+      final fade = (1 - (y - climber.y - 3) / 14).clamp(0.35, 1.0) * _belowHud(sy);
+      canvas.drawCircle(
+          Offset(x, sy),
+          max(r * 3.5, stoneRadius * 0.45),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = max(1.2, r * 0.7)
+            ..color = const Color(0xFFE8C46B).withValues(alpha: 0.75 * fade));
+      final right = x < w / 2;
+      _text(Copy.ghostWaited(seconds), Offset(x + (right ? 1 : -1) * max(r * 5, stoneRadius * 0.6), sy),
+          const Color(0xFFE8C46B).withValues(alpha: 0.85 * fade),
+          align: right ? TextAlign.left : TextAlign.right);
+    }
   }
 
   /// Everyone else pushing their own stone at this very moment.

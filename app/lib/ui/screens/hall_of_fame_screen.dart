@@ -10,8 +10,9 @@ import '../widgets/game_button.dart';
 import '../widgets/live_dot.dart';
 import '../widgets/panel.dart';
 
-/// The live ranking (this week's mountain, or all time), the world totals
-/// and who is climbing right now.
+/// The live ranking (this week's mountain, or all time), the words carved
+/// into the mountain (each can be reported), the world totals and who is
+/// climbing right now.
 class HallOfFameScreen extends StatefulWidget {
   const HallOfFameScreen({
     super.key,
@@ -19,6 +20,8 @@ class HallOfFameScreen extends StatefulWidget {
     required this.presence,
     required this.me,
     required this.onBack,
+    this.carvings = const [],
+    this.onReport,
     this.now,
   });
 
@@ -26,6 +29,10 @@ class HallOfFameScreen extends StatefulWidget {
   final PresenceModel presence;
   final String me;
   final VoidCallback onBack;
+  final List<Carving> carvings;
+
+  /// Reports a carving; null when this player cannot report.
+  final void Function(Carving)? onReport;
   final DateTime Function()? now; // for tests
 
   @override
@@ -33,7 +40,12 @@ class HallOfFameScreen extends StatefulWidget {
 }
 
 class _HallOfFameScreenState extends State<HallOfFameScreen> {
-  bool _weekly = true;
+  bool _weekly = true, _carvings = false;
+
+  void _show({required bool weekly}) => setState(() {
+        _weekly = weekly;
+        _carvings = false;
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -54,28 +66,35 @@ class _HallOfFameScreenState extends State<HallOfFameScreen> {
       ]),
       const SizedBox(height: 10),
       Row(children: [
-        _Tab(Copy.thisWeek, selected: _weekly, onTap: () => setState(() => _weekly = true)),
-        _Tab(Copy.allTime, selected: !_weekly, onTap: () => setState(() => _weekly = false)),
+        _Tab(Copy.thisWeek,
+            selected: _weekly && !_carvings, onTap: () => _show(weekly: true)),
+        _Tab(Copy.allTime,
+            selected: !_weekly && !_carvings, onTap: () => _show(weekly: false)),
+        _Tab(Copy.carvingsTab, selected: _carvings, onTap: () => setState(() => _carvings = true)),
       ]),
-      if (_weekly && endsAt != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text(Copy.newMountainIn(endsAt.difference(widget.now?.call() ?? DateTime.now())),
-              style: const TextStyle(fontSize: 12, color: Palette.accent)),
+      if (_carvings)
+        _CarvingList(carvings: widget.carvings, me: me, onReport: widget.onReport)
+      else ...[
+        if (_weekly && endsAt != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(Copy.newMountainIn(endsAt.difference(widget.now?.call() ?? DateTime.now())),
+                style: const TextStyle(fontSize: 12, color: Palette.accent)),
+          ),
+        const SizedBox(height: 6),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.34),
+          child: entries.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(_weekly ? Copy.emptyWeek : Copy.emptyBoard,
+                      textAlign: TextAlign.center, style: TextStyles.muted))
+              : ListView(
+                  shrinkWrap: true,
+                  children: [for (final e in entries) _RankRow(e, isMe: e.username == me)],
+                ),
         ),
-      const SizedBox(height: 6),
-      ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.34),
-        child: entries.isEmpty
-            ? Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(_weekly ? Copy.emptyWeek : Copy.emptyBoard,
-                    textAlign: TextAlign.center, style: TextStyles.muted))
-            : ListView(
-                shrinkWrap: true,
-                children: [for (final e in entries) _RankRow(e, isMe: e.username == me)],
-              ),
-      ),
+      ],
       const SizedBox(height: 16),
       Row(children: [
         LiveDot(),
@@ -91,6 +110,46 @@ class _HallOfFameScreenState extends State<HallOfFameScreen> {
       GameButton(Copy.back, onPressed: widget.onBack),
     ]);
   }
+}
+
+/// The newest carvings first, each with a flag to report it.
+class _CarvingList extends StatelessWidget {
+  const _CarvingList({required this.carvings, required this.me, this.onReport});
+
+  final List<Carving> carvings;
+  final String me;
+  final void Function(Carving)? onReport;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.38),
+        child: carvings.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(Copy.noCarvings, textAlign: TextAlign.center, style: TextStyles.muted))
+            : ListView(shrinkWrap: true, children: [
+                for (final c in carvings.reversed)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('“${c.text}”',
+                              style: const TextStyle(fontSize: 14, fontStyle: FontStyle.italic, color: Palette.ink)),
+                          const SizedBox(height: 2),
+                          Text(Copy.carvingBy(c.username, c.height), style: TextStyles.small),
+                        ]),
+                      ),
+                      if (onReport != null && c.ref != null && c.username != me)
+                        IconButton(
+                          tooltip: Copy.report,
+                          icon: const Icon(Icons.flag_outlined, size: 18, color: Palette.muted),
+                          onPressed: () => onReport!(c),
+                        ),
+                    ]),
+                  ),
+              ]),
+      );
 }
 
 class _Tab extends StatelessWidget {
