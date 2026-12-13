@@ -8,6 +8,7 @@ import 'package:shelf_static/shelf_static.dart';
 
 import 'src/auth/auth_service.dart';
 import 'src/auth/auth_strategy.dart';
+import 'src/carvings/carving.dart' show defaultBlockedWords;
 import 'src/carvings/carving_service.dart';
 import 'src/carvings/carving_store.dart';
 import 'src/config.dart';
@@ -94,6 +95,7 @@ class SisyphusServer {
       price: config.carvePrice,
       bestOf: (uid) => scores.standingOf(uid).best,
       onCarved: (uid) => scores.award(uid, 'carver'),
+      blocked: [...defaultBlockedWords, ...config.carvingBlocklist],
     );
     looks = LookService(lookStore ?? LookStore(), featsOf: scores.featsOf);
     payDesk = PaymentDesk(

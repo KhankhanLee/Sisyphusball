@@ -234,7 +234,7 @@ flutter run -d chrome --dart-define=API_BASE=http://localhost:8080
 fly auth login
 fly apps create sisyphusball-testnet          # 이름이 겹치면 fly.toml의 app도 변경
 fly volumes create sisyphus_data --region nrt --size 1
-fly secrets set CONTACT_EMAIL=hajinchoi139@gmail.com
+fly secrets set CONTACT_EMAIL=<공개할 연락처 이메일>   # 생략 가능
 fly deploy && fly scale count 1                # 세션·실시간 피드가 메모리에 있으므로 1대
 fly secrets set PI_VALIDATION_KEY=<포털에서 받은 키>
 ```
@@ -266,6 +266,8 @@ fly secrets set PI_VALIDATION_KEY=<포털에서 받은 키>
 | `LEGAL_DIR` | `legal` | `privacy.html`, `terms.html`이 있는 폴더 |
 | `PI_API_KEY` | (없음) | Pi Platform 서버 API 키. 없으면 결제(새기기 · 스킨)가 꺼집니다 |
 | `CARVE_PRICE` | `1` | 산에 새기기 가격(π) |
+| `CARVING_BLOCKLIST` | (없음) | 새길 수 없는 단어 추가, 쉼표로 구분 (기본 목록에 더해짐) |
+| `ADMIN_TOKEN` | (없음) | 글귀 관리 API를 여는 운영자 토큰. 비우면 관리 API가 없음 |
 | `CARVINGS_FILE` | `DATA_FILE` 옆 `carvings.json` | 산에 새긴 글 |
 | `LOOKS_FILE` | `DATA_FILE` 옆 `looks.json` | 입은 모습과 가진 스킨 |
 | `NICKNAMES` | `false` | 닉네임 기능 |
@@ -288,7 +290,11 @@ fly secrets set PI_VALIDATION_KEY=<포털에서 받은 키>
 | POST | `/api/runs` | 판 시작 `{seed}` → `{runId, seed, week}` (Bearer) |
 | POST | `/api/runs/{id}/progress` | `{height, x}` 1초마다 — 실시간 "지금 밀고 있는 사람들" |
 | POST | `/api/runs/{id}/finish` | `{score, frames, inputs, tz}` → 재생 검증 후 `{isBest, standing, stats}` |
-| GET | `/api/carvings` | 산에 새긴 글 |
+| GET | `/api/carvings` | 산에 새긴 글 (숨겨진 글 제외) |
+| POST | `/api/carvings/check` | `{text, height}` 결제 전에 새길 수 있는지 확인 (Bearer) |
+| POST | `/api/carvings/report` | `{ref}` 글귀 신고. 서로 다른 Pi 유저 3명이 신고하면 숨김 (Bearer, Guest 불가) |
+| GET | `/api/admin/carvings` | 신고 수·숨김 여부를 포함한 전체 글귀 (`X-Admin-Token`) |
+| POST | `/api/admin/carvings/hide` | `{ref, hidden}` 글귀 숨기기/복구 (`X-Admin-Token`) |
 | POST | `/api/payments/approve` | `{paymentId}` (Bearer) |
 | POST | `/api/payments/complete` | `{paymentId, txid}` (Bearer) |
 | POST | `/api/payments/cancel` | `{paymentId}` 거래 없이 멈춘 결제 취소 (Bearer) |

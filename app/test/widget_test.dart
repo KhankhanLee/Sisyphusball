@@ -84,4 +84,34 @@ void main() {
     await tester.pump();
     expect(find.text('300m'), findsOneWidget);
   });
+
+  testWidgets('the carvings tab lists the newest first and reports others\' words, not your own', (tester) async {
+    final s = offlineServices();
+    final reported = <String?>[];
+    Future<void> show({bool canReport = true}) => tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+            body: HallOfFameScreen(
+              leaderboard: s.leaderboard,
+              presence: s.presence,
+              me: 'me',
+              carvings: const [
+                Carving(username: 'someone', height: 12, text: 'Older words', ref: 'a1'),
+                Carving(username: 'me', height: 30, text: 'My words', ref: 'b2'),
+              ],
+              onReport: canReport ? (c) => reported.add(c.ref) : null,
+              onBack: () {},
+            ),
+          ),
+        ));
+    await show();
+    await tester.tap(find.text(Copy.carvingsTab));
+    await tester.pump();
+    expect(tester.getTopLeft(find.text('“My words”')).dy, lessThan(tester.getTopLeft(find.text('“Older words”')).dy));
+    expect(find.byTooltip(Copy.report), findsOneWidget, reason: 'never on your own');
+    await tester.tap(find.byTooltip(Copy.report));
+    expect(reported, ['a1']);
+
+    await show(canReport: false); // a guest
+    expect(find.byTooltip(Copy.report), findsNothing);
+  });
 }

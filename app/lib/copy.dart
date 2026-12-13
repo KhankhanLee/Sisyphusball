@@ -266,6 +266,21 @@ abstract final class Copy {
   static String get carveCancelled => _t('Nothing was carved. No Pi was spent.', '아무것도 새기지 않았어요. Pi도 쓰지 않았어요.');
   static String get carveFailed => _t('Could not carve. If Pi was spent, it will be finished at your next sign-in.',
       '새기지 못했어요. Pi가 나갔다면 다음 로그인 때 마무리돼요.');
+  static String get carveRefused => _t('Those words cannot be carved. No links, contacts, ads or abuse.',
+      '그 말은 새길 수 없어요. 링크, 연락처, 광고, 욕설은 안 돼요.');
+  static String get carveDailyLimit =>
+      _t('Three carvings a day at most. Come back tomorrow.', '하루에 세 번까지 새길 수 있어요. 내일 다시 와 주세요.');
+  static String get carvingsTab => _t('Carvings', '새겨진 말');
+  static String get noCarvings => _t('Nothing carved yet.', '아직 새겨진 말이 없어요.');
+  static String get report => _t('Report', '신고');
+  static String get reportTitle => _t('Report these words?', '이 말을 신고할까요?');
+  static String get reportBody => _t(
+      'Report carvings with abuse, ads, contacts or harassment. Three reports hide them until they are reviewed.',
+      '욕설, 광고, 연락처, 괴롭힘이 담긴 말을 신고해 주세요. 세 명이 신고하면 검토 전까지 숨겨져요.');
+  static String get reported => _t('Reported. Thank you.', '신고했어요. 고마워요.');
+  static String get reportFailed => _t('Could not report it.', '신고하지 못했어요.');
+  static String carvingBy(String name, int height) => _t('$name · ${height}m', '$name · ${height}m');
+
   static String get carvedHere => _t('Your words are on the mountain.', '당신의 말이 산에 있어요.');
 
   static String carveHintLine(double price) => _t('${_pi(price)} · words that stay', '${_pi(price)} · 남는 말');

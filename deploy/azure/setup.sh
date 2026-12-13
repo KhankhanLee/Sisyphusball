@@ -13,8 +13,7 @@ fi
 if [ ! -f .env ]; then
   echo "==> Settings (saved to $(pwd)/.env)"
   read -rp "Domain, e.g. sisyphusball-testnet.koreacentral.cloudapp.azure.com: " DOMAIN
-  read -rp "Contact email shown on Privacy/Terms [hajinchoi139@gmail.com]: " CONTACT_EMAIL
-  CONTACT_EMAIL=${CONTACT_EMAIL:-hajinchoi139@gmail.com}
+  read -rp "Contact email shown publicly on Privacy/Terms (empty: none): " CONTACT_EMAIL
   printf 'DOMAIN=%s\nCONTACT_EMAIL=%s\nPI_VALIDATION_KEY=\n' "$DOMAIN" "$CONTACT_EMAIL" > .env
   chmod 600 .env
 fi

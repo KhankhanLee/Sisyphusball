@@ -200,16 +200,20 @@ class RunResult {
 
 /// Words a player paid to leave on the mountain.
 class Carving {
-  const Carving({required this.username, required this.height, required this.text});
+  const Carving({required this.username, required this.height, required this.text, this.ref});
 
   Carving.fromJson(Map<String, dynamic> j)
       : username = j['username'] as String,
         height = j['height'] as int,
-        text = j['text'] as String;
+        text = j['text'] as String,
+        ref = j['ref'] as String?;
 
   final String username;
   final int height;
   final String text;
+
+  /// The server's handle for reporting it.
+  final String? ref;
 }
 
 /// The week's best verified climb, played back beside the player's own.

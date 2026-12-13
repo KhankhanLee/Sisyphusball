@@ -38,7 +38,11 @@ import 'middleware.dart';
 ///   POST /api/runs                 (bearer) {seed} → {runId, seed, week}
 ///   POST /api/runs/{id}/progress   (bearer) {height, x}
 ///   POST /api/runs/{id}/finish     (bearer) {score, frames, inputs, tz}   replayed (REPLAY_CHECK); tz in minutes
-///   GET  /api/carvings             words carved into the mountain
+///   GET  /api/carvings             words carved into the mountain (not hidden)
+///   POST /api/carvings/check       (bearer) {text, height}     may this be carved?
+///   POST /api/carvings/report      (bearer, Pi) {ref}           3 reports hide it
+///   GET  /api/admin/carvings       (X-Admin-Token) all, with reports
+///   POST /api/admin/carvings/hide  (X-Admin-Token) {ref, hidden}
 ///   POST /api/payments/approve     (bearer) {paymentId}        carvings, skins
 ///   POST /api/payments/complete    (bearer) {paymentId, txid}
 ///   POST /api/payments/cancel      (bearer) {paymentId}        unfinished, no transaction
@@ -92,6 +96,10 @@ class ApiRoutes {
     ..post('/api/runs/<id>/progress', _progress)
     ..post('/api/runs/<id>/finish', _finish)
     ..get('/api/carvings', _carvings)
+    ..post('/api/carvings/check', _checkCarving)
+    ..post('/api/carvings/report', _reportCarving)
+    ..get('/api/admin/carvings', _adminCarvings)
+    ..post('/api/admin/carvings/hide', _adminHideCarving)
     ..post('/api/payments/approve', _approvePayment)
     ..post('/api/payments/complete', _completePayment)
     ..post('/api/payments/cancel', _cancelPayment)
@@ -224,6 +232,46 @@ class ApiRoutes {
   }
 
   Response _carvings(Request _) => jsonResponse({'carvings': [for (final c in carvings.carvings) c.toPublicJson()]});
+
+  /// Asked before the wallet opens, so a carving that would be refused
+  /// never costs the player a trip through it.
+  Future<Response> _checkCarving(Request req) async {
+    final who = auth.requireSession(req.headers['authorization']);
+    carvings.check(who, await readJson(req));
+    return jsonResponse({'ok': true});
+  }
+
+  Future<Response> _reportCarving(Request req) async {
+    final who = auth.requireSession(req.headers['authorization']);
+    await carvings.report(who, (await readJson(req))['ref']);
+    return jsonResponse({'ok': true});
+  }
+
+  /// Operator only: every carving with its reports, hidden ones included.
+  Response _adminCarvings(Request req) {
+    _requireAdmin(req);
+    return jsonResponse({'carvings': [for (final c in carvings.everything.reversed) c.toAdminJson()]});
+  }
+
+  /// Operator only: {ref, hidden} hides a carving (true) or restores it.
+  Future<Response> _adminHideCarving(Request req) async {
+    _requireAdmin(req);
+    final body = await readJson(req);
+    await carvings.setHidden(body['ref'], hidden: body['hidden'] != false);
+    return jsonResponse({'ok': true});
+  }
+
+  /// The operator's token, compared in constant time. Without one set, the
+  /// admin routes do not exist.
+  void _requireAdmin(Request req) {
+    final want = config.adminToken, got = req.headers['x-admin-token'] ?? '';
+    if (want.isEmpty) throw HttpError(404, 'not found');
+    var diff = want.length ^ got.length;
+    for (var i = 0; i < want.length; i++) {
+      diff |= want.codeUnitAt(i) ^ (i < got.length ? got.codeUnitAt(i) : 0);
+    }
+    if (diff != 0) throw HttpError(403, 'forbidden');
+  }
 
   Future<Response> _approvePayment(Request req) async {
     final who = auth.requireSession(req.headers['authorization']);
