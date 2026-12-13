@@ -80,6 +80,19 @@ void main() {
     expect(meters.toSet(), hasLength(meters.length));
   });
 
+  test('a climb that ends on a rock says what it struck', () {
+    final game = GameController(random: Random(1));
+    final ended = <RunEnded>[];
+    final events = climbUntilCrash(game..attach(CallbackObserver((e) {
+      if (e is RunEnded) ended.add(e);
+    })));
+    expect(events.whereType<StoneCrashed>(), isNotEmpty);
+    for (var i = 0; i < 300 && ended.isEmpty; i++) {
+      game.tick(1 / 60);
+    }
+    expect(ended.single.causes.single, isIn(['rock', 'gate', 'rockfall']));
+  });
+
   test('a crash shakes the lane and throws up dust that settles', () {
     final game = GameController(random: Random(1));
     climbUntilCrash(game);

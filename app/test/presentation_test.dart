@@ -66,7 +66,7 @@ void main() {
     climb();
     expect(screens.companionMood, 'crash', reason: 'a record ends the streak');
     for (final who in ['seorin', 'sea']) {
-      for (final mood in ['crash', 'gaveUp', 'best', 'struggling']) {
+      for (final mood in ['crash', 'rockfall', 'gate', 'close', 'gaveUp', 'best', 'struggling', 'memory']) {
         expect(Copy.companionLines(who, mood), hasLength(2));
       }
     }

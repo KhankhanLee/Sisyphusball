@@ -89,4 +89,23 @@ void main() {
       expect(find.text(Copy.totalNeverFalls), findsNothing);
     });
   });
+
+  test('the companion talks about what just happened: the rock that fell, the wall, a near record, the story', () {
+    var pastChapterOne = false;
+    final screens = ScreenModel(
+        random: Random(4), runsSoFar: () => 5, bestSoFar: () => 100, pastChapterOne: () => pastChapterOne);
+    String after(int score, {String? cause, bool gaveUp = false}) {
+      screens.onEvent(RunEnded(GameMode.solo, [score], const [], [gaveUp], [cause]));
+      screens.onEvent(RunRecorded(RunResult(score: score)));
+      return screens.companionMood;
+    }
+
+    expect(after(40, cause: 'rockfall'), 'rockfall');
+    expect(after(40, cause: 'gate'), 'gate');
+    expect(after(90, cause: 'rock'), 'close', reason: 'within 15% of the best');
+    expect(after(90, gaveUp: true), 'gaveUp');
+    pastChapterOne = true;
+    final moods = {for (var i = 0; i < 30; i++) after(10, cause: 'rock')};
+    expect(moods, containsAll(['memory', 'struggling']));
+  });
 }

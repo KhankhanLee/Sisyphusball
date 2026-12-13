@@ -331,12 +331,37 @@ abstract final class Copy {
   static String companionName(String who) => who == 'sea' ? _t('Sea', '세아') : _t('Seorin', '서린');
 
   /// Lines for [who] ('seorin' or 'sea') after a climb that ended [how]:
-  /// crash, gaveUp, best, struggling (three short climbs in a row) or first
-  /// (the player's very first climb).
+  /// crash (on a rock), rockfall, gate, close (just short of the best),
+  /// gaveUp, best, struggling (three short climbs in a row), memory (after
+  /// chapter 1: what happened in it) or first (the very first climb).
   static List<String> companionLines(String who, String how) {
     final ko = _ko;
     return switch ((who, how)) {
       ('seorin', 'first') => ko ? ['잃은 건 숫자야. 길이 아니고. 다시 가자.'] : ['We lose the number. Not the way. Again.'],
+      ('seorin', 'rockfall') => ko
+          ? ['위에서 떨어진 거야. 우리 탓은 아니지만, 우리 0이야.', '다음엔 먼지를 봐. 돌보다 먼저 알려 줘.']
+          : ['It fell from above. Not our fault. Still our zero.', 'Watch the dust next time. It falls before the rock does.'],
+      ('sea', 'rockfall') => ko
+          ? ['낙석 줄이야. 먼지가 먼저, 돌이 나중. 시간 재 놨어.', '위에서 누가 놓쳤고, 이번엔 우리가 놓쳤네.']
+          : ['A rockfall column. Dust first, rock second. I timed it.', 'Someone up there lost theirs. Now we lost ours.'],
+      ('seorin', 'gate') => ko
+          ? ['틈은 있었어. 다음엔 더 일찍 찾자.', '벽은 안 움직여. 대부분은. 미리 맞춰 두자.']
+          : ['The gap was there. We find it sooner next time.', 'Walls don\'t move. Mostly. Line up early.'],
+      ('sea', 'gate') => ko
+          ? ['틈을 돌 하나 차이로 놓쳤어. 말 그대로.', '벽 앞에서 꺾지 말고, 벽 전에 꺾어.']
+          : ['Missed the opening by one stone\'s width. Literally.', 'Steer before the wall, not at it.'],
+      ('seorin', 'close') => ko
+          ? ['그만큼 가까웠어. 산도 알아챘을걸.', '거의 다 왔어. \'거의\'도 방향이야.']
+          : ['That close. The mountain noticed.', 'Almost. Almost is a direction.'],
+      ('sea', 'close') => ko
+          ? ['최고 기록까지 몇 미터. 통계적으로는 다음 판이야.', '너무 가까워서 그래프 그리다 멈출 뻔했어.']
+          : ['A few meters short of your best. Statistically, next time.', 'So close I almost stopped graphing.'],
+      ('seorin', 'memory') => ko
+          ? ['핍이었으면 저 돌도 주워 갔겠지.', '모로우는 또 바닥이야. 그래도 같은 돌이야.']
+          : ['Pip would have picked that one up.', 'Morrow\'s at the bottom again. Same stone.'],
+      ('sea', 'memory') => ko
+          ? ['옛 돌 얘기만 나오면 브램이 조용해져. 이상하지 않아?', '아키비스트한테선 아직 답이 없어. 날짜 세는 중이야.']
+          : ['Bram goes quiet whenever old stones come up. Odd, no?', 'Still no word from the Archivists. I\'m counting days.'],
       ('seorin', 'best') => ko ? ['어제보다 높아. 좋아.', '가까워졌어. 계속 가자.'] : ['Higher than yesterday. Good.', 'Closer. Keep moving.'],
       ('sea', 'best') => ko
           ? ['신기록. 통계적으로 보면 내 덕이야.', '해발 0에 조금 가까워졌어. 아직 0은 아니지만.']

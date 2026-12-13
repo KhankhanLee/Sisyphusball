@@ -105,7 +105,11 @@ class AppServices {
   late final ShopService shop;
 
   // observers (UI state)
-  late final screens = ScreenModel(runsSoFar: () => player.standing.runs);
+  late final screens = ScreenModel(
+    runsSoFar: () => player.standing.runs,
+    bestSoFar: () => player.standing.best,
+    pastChapterOne: () => switch (story.byId('01-5-stays')) { final c? => story.isRead(c), null => false },
+  );
   final player = PlayerModel();
   final leaderboard = LeaderboardModel();
   final presence = PresenceModel();

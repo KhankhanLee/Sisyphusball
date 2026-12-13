@@ -123,6 +123,9 @@ class Lane {
   final cameraKick = Spring(stiffness: 260, damping: 17);
 
   bool _wasPushing = false;
+
+  /// What the stone struck this climb ('rock', 'gate', 'rockfall'), if anything.
+  String? crashCause;
   final dust = <Dust>[];
 }
 
@@ -208,6 +211,7 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
         [for (final l in lanes) l.climber.score],
         [for (final l in lanes) l.log],
         [for (final l in lanes) l.climber.gaveUp],
+        [for (final l in lanes) l.crashCause],
       ));
     }
     notifyListeners();
@@ -236,6 +240,7 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
       }
       if (ev.gained > 0) notify(MeterGained(i, c.score));
       if (ev.crashed) {
+        lane.crashCause = _struck(c);
         _crashEffects(lane);
         notify(StoneCrashed(i, c.score));
       }
@@ -293,6 +298,15 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
 
   /// How long a zone's name shows (s).
   static const bannerTime = 3.2;
+
+  /// What [c] has just run into, for the companions to talk about.
+  static String? _struck(Climber c) {
+    for (final o in c.mountain.inRange(c.y - 1.5, c.y + 1.5)) {
+      if (!o.hits(c.t, c.y, c.x)) continue;
+      return switch (o) { Gate() => 'gate', Rockfall() => 'rockfall', _ => 'rock' };
+    }
+    return null;
+  }
 
   /// How long a crash freezes its lane (s), the blow before the tumble.
   static const hitStopTime = 0.09;
