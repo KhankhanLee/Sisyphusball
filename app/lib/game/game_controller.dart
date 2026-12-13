@@ -5,6 +5,7 @@ import 'package:sisyphus_core/sisyphus_core.dart';
 
 import '../data/models.dart' show GhostRun;
 import '../events.dart';
+import 'ghost_route.dart';
 import 'scene.dart';
 import 'scenery.dart';
 import 'spring.dart';
@@ -61,6 +62,9 @@ class Lane {
   ReplayClimber? ghost;
   String ghostName = '';
   int ghostFrames = 0;
+
+  /// The line that climb took, drawn ahead of the stone.
+  GhostRoute? ghostRoute;
 
   // Where things were one frame earlier, and how far the screen is between
   // that frame and the latest (0..1): drawing blends the two, so a display
@@ -267,8 +271,21 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
       lanes.first
         ..ghost = ReplayClimber(Mountain(seed, mountainVersion), g.inputs)
         ..ghostName = g.username
-        ..ghostFrames = g.frames;
+        ..ghostFrames = g.frames
+        ..ghostRoute = _routeOf(g);
     }
+  }
+
+  GhostRun? _tracedRun;
+  GhostRoute? _traced;
+
+  /// The best climb's line, worked out once per ghost (not every climb).
+  GhostRoute _routeOf(GhostRun g) {
+    if (!identical(g, _tracedRun)) {
+      _traced = GhostRoute.trace(Mountain(g.seed, g.version), g.inputs, g.frames);
+      _tracedRun = g;
+    }
+    return _traced!;
   }
 
   // The camera follows the stone, faster while it tumbles down.

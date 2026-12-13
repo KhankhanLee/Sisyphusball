@@ -424,6 +424,10 @@ abstract final class Copy {
   static String ghostLabel(String name) => '#1 $name';
   static String ghostAhead(String name, int m) => _t('$name ▲ ${m}m ahead', '$name ▲ ${m}m 앞');
   static String ghostBehind(String name, int m) => _t('$name ▼ ${m}m behind', '$name ▼ ${m}m 뒤');
+  static String ghostWaited(double seconds) {
+    final s = seconds.toStringAsFixed(1);
+    return _t('waited ${s}s', '$s초 기다림');
+  }
 
   // markers drawn on the mountain
   static String myBestMarker(int best) => _t('My best ${best}m', '내 최고 ${best}m');
