@@ -7,6 +7,7 @@ import '../data/models.dart' show GhostRun;
 import '../events.dart';
 import 'scene.dart';
 import 'scenery.dart';
+import 'spring.dart';
 
 export 'scene.dart' show GameMode;
 
@@ -93,9 +94,35 @@ class Lane {
   /// Screen shake after a crash: 1 right at the hit, fading to 0.
   double shake = 0;
 
-  /// The figure's tilt in radians: a slight rocking while pushing, a stagger
+  /// Seconds this lane stays frozen right after a hit (hit-stop): the blow
+  /// lands before the stone tumbles. Its climb simply waits, so the record
+  /// still has one entry per simulated frame.
+  double hitStop = 0;
+
+  // The look of the motion, all springs: none of it touches the climb.
+
+  /// The figure's tilt in radians: a slight rocking while pushing, a
+  /// straining tremble when the will runs low, a stagger (overshooting)
   /// when the stone breaks away.
-  double lean = 0;
+  final _lean = Spring(stiffness: 220, damping: 13);
+  double get lean => _lean.value;
+
+  /// How squashed (below 0) or stretched (above 0) the stone is drawn,
+  /// along its motion: stretched while it speeds up or tumbles, squashed
+  /// for an instant when it is struck or lands.
+  final stoneSquash = Spring(stiffness: 420, damping: 15);
+
+  /// The figure crouching (below 0) before a push and springing back up.
+  final figureSquash = Spring(stiffness: 300, damping: 14);
+
+  /// Where the figure stands across the path: it trails the stone a little
+  /// when steering and overshoots as it stops (follow-through).
+  final figureX = Spring(stiffness: 240, damping: 21, value: 0.5);
+
+  /// A jolt of the camera on impact (meters, down is positive).
+  final cameraKick = Spring(stiffness: 260, damping: 17);
+
+  bool _wasPushing = false;
   final dust = <Dust>[];
 }
 
@@ -165,6 +192,7 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
     dt = min(dt, 0.1);
     clock += dt;
     for (final lane in lanes) {
+      lane.hitStop = max(0, lane.hitStop - dt);
       _announceZones(lane, dt);
       lane.blend = _pending / frameTime;
       _followCamera(lane, dt);
@@ -190,7 +218,7 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
     for (final (i, lane) in lanes.indexed) {
       final c = lane.climber;
       lane._remember();
-      if (c.state == ClimbState.over) continue;
+      if (c.state == ClimbState.over || lane.hitStop > 0) continue;
       if (playing && lane.steering != 0) {
         c.steerTo(c.x + lane.steering * 0.2);
         lane.aim = c.targetX;
@@ -214,6 +242,12 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
       if (ev.gaveUp) {
         _crashEffects(lane, strength: 0.35);
         notify(StoneCrashed(i, c.score, gaveUp: true));
+      }
+      if (ev.over) {
+        // the stone lands at the foot of the mountain
+        lane.stoneSquash.kick(-3);
+        lane.cameraKick.kick(3);
+        lane.shake = max(lane.shake, 0.2);
       }
     }
   }
@@ -260,9 +294,16 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
   /// How long a zone's name shows (s).
   static const bannerTime = 3.2;
 
+  /// How long a crash freezes its lane (s), the blow before the tumble.
+  static const hitStopTime = 0.09;
+
   void _crashEffects(Lane lane, {double strength = 1}) {
     final c = lane.climber;
-    lane.shake = strength;
+    lane
+      ..shake = strength
+      ..hitStop = hitStopTime * strength;
+    lane.stoneSquash.kick(-7 * strength);
+    lane.cameraKick.kick(9 * strength);
     for (var k = 0; k < 14 * strength; k++) {
       final a = pi * (0.1 + 0.8 * _random.nextDouble()); // upward fan
       final speed = 1.5 + _random.nextDouble() * 3;
@@ -283,12 +324,35 @@ class GameController extends ChangeNotifier with Subject<AppEvent> {
     }
     lane.dust.removeWhere((d) => d.age >= Dust.life);
     final c = lane.climber;
-    final target = switch (c.state) {
-      ClimbState.climbing when lane.pushing => 0.05 * sin(c.t * 9),
+    final climbing = c.state == ClimbState.climbing;
+    final pushing = climbing && lane.pushing;
+
+    // Anticipation: a push begins with a crouch and a squeeze of the stone,
+    // then both spring through and past their rest.
+    if (pushing && !lane._wasPushing) {
+      lane.figureSquash.kick(-2.2);
+      lane.stoneSquash.kick(-1.2);
+    }
+    lane._wasPushing = pushing;
+
+    // Straining: the less will left, the more the figure trembles.
+    final strain = pushing && c.max > 0 ? max(0.0, 0.35 - c.will) * 0.18 * sin(c.t * 47) : 0.0;
+    lane._lean.target = switch (c.state) {
+      ClimbState.climbing when lane.pushing => 0.05 * sin(c.t * 9) + strain,
       ClimbState.climbing => 0.0,
       _ => c.x < 0.5 ? 0.4 : -0.4, // stagger away from the nearer wall's middle
     };
-    lane.lean += (target - lane.lean) * min(1, dt * 10);
+    lane.stoneSquash.target = switch (c.state) {
+      ClimbState.climbing => (c.v / Phys.maxUp).clamp(-1.0, 1.0) * 0.06, // stretched by speed
+      ClimbState.falling => 0.08, // tumbling
+      ClimbState.over => 0,
+    };
+    lane.figureSquash.target = pushing ? 0.015 * sin(c.t * 9 + 1) : 0;
+    lane.figureX.target = lane.viewX;
+    if (lane.hitStop > 0) return; // the blow holds the pose; only the shake moves
+    for (final spring in [lane._lean, lane.stoneSquash, lane.figureSquash, lane.figureX, lane.cameraKick]) {
+      spring.step(dt);
+    }
   }
 
   static void _agePopups(Lane lane, double dt) {
