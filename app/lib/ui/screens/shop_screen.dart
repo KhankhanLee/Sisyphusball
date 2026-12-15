@@ -38,6 +38,38 @@ class _ShopScreenState extends State<ShopScreen> {
   /// The skin shown in the portrait: tapped last, else worn, else free.
   String? _preview;
 
+  @override
+  void initState() {
+    super.initState();
+    _worn = widget.looks.look.skinId;
+    widget.looks.addListener(_lookChanged);
+  }
+
+  @override
+  void didUpdateWidget(ShopScreen old) {
+    super.didUpdateWidget(old);
+    if (old.looks != widget.looks) {
+      old.looks.removeListener(_lookChanged);
+      widget.looks.addListener(_lookChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.looks.removeListener(_lookChanged);
+    super.dispose();
+  }
+
+  // Once something new is worn (here or from the server), show that.
+  String? _worn;
+  void _lookChanged() {
+    final now = widget.looks.look.skinId;
+    if (now != _worn) {
+      _worn = now;
+      if (mounted) setState(() => _preview = null);
+    }
+  }
+
   String get _previewSkin {
     final tapped = _preview;
     if (tapped != null && skinById(tapped)?.characterId == _character) return tapped;
@@ -81,8 +113,17 @@ class _ShopScreenState extends State<ShopScreen> {
           looks: looks,
           sprites: widget.sprites,
           signedIn: widget.signedIn,
-          onWear: () => widget.onWear(skin),
-          onBuy: () => widget.onBuy(skin),
+          previewed: _previewSkin == skin.id,
+          // pressing Wear or Buy shows that skin too, so the portrait never
+          // stays on one tapped earlier
+          onWear: () {
+            setState(() => _preview = skin.id);
+            widget.onWear(skin);
+          },
+          onBuy: () {
+            setState(() => _preview = skin.id);
+            widget.onBuy(skin);
+          },
           onPreview: () => setState(() => _preview = skin.id),
         ),
       if (!looks.shopOpen) ...[
@@ -137,9 +178,11 @@ class _SkinRow extends StatelessWidget {
     required this.onWear,
     required this.onBuy,
     required this.onPreview,
+    this.previewed = false,
   });
 
   final Skin skin;
+  final bool previewed;
   final LookModel looks;
   final Sprites? sprites;
   final bool signedIn;
@@ -172,9 +215,9 @@ class _SkinRow extends StatelessWidget {
         margin: const EdgeInsets.only(top: 8),
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: const Color(0x0AFFFFFF),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: wearing ? Palette.accent : Palette.hairline),
+          color: previewed ? const Color(0x14FFFFFF) : const Color(0x0AFFFFFF),
+          border: Border.all(color: wearing ? Palette.accent : (previewed ? Palette.muted : Palette.hairline)),
         ),
         child: Row(children: [
           PusherPreview(Look(skin.characterId, skin.id), size: const Size(52, 66), sprite: sprites?.of(skin.id)),

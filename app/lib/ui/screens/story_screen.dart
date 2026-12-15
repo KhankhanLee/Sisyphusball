@@ -161,7 +161,7 @@ class _StoryScreenState extends State<StoryScreen> with SingleTickerProviderStat
             left: 12,
             right: 12,
             bottom: 18,
-            child: SafeArea(top: false, child: _TextBox(name: name, text: _text.substring(0, _shown), done: _shown >= _text.length)),
+            child: SafeArea(top: false, child: _TextBox(name: name, text: _text, shown: _shown, done: _shown >= _text.length)),
           ),
           Positioned(
             top: 0,
@@ -302,11 +302,27 @@ class _Panel extends StatelessWidget {
 }
 
 class _TextBox extends StatelessWidget {
-  const _TextBox({required this.name, required this.text, required this.done});
+  const _TextBox({required this.name, required this.text, required this.shown, required this.done});
 
   final String? name;
   final String text;
+  final int shown; // characters of [text] typed so far
   final bool done;
+
+  /// The whole line is laid out from the start, the part not yet typed see
+  /// through: words do not jump to the next line as they are typed, and
+  /// Korean words stay whole ([Copy.keepWords]).
+  TextSpan _span(TextStyle style) {
+    final full = Copy.keepWords(text);
+    var cut = 0;
+    for (var typed = 0; cut < full.length && typed < shown; cut++) {
+      if (full.codeUnitAt(cut) != 0x2060) typed++;
+    }
+    return TextSpan(style: style, children: [
+      TextSpan(text: full.substring(0, cut)),
+      TextSpan(text: full.substring(cut), style: const TextStyle(color: Color(0x00000000))),
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, children: [
@@ -319,12 +335,11 @@ class _TextBox extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: const Color(0xFF3A3150)),
           ),
-          child: Text(text,
-              style: TextStyle(
-                  color: Palette.ink,
-                  fontSize: 16,
-                  height: 1.55,
-                  fontStyle: name == null ? FontStyle.italic : FontStyle.normal)),
+          child: Text.rich(_span(TextStyle(
+              color: Palette.ink,
+              fontSize: 16,
+              height: 1.55,
+              fontStyle: name == null ? FontStyle.italic : FontStyle.normal))),
         ),
         if (name != null)
           Positioned(

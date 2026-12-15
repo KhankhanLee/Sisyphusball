@@ -694,7 +694,9 @@ class _LanePainter {
       TextAlign.center => at.dx - tp.width / 2,
       _ => at.dx,
     };
-    tp.paint(canvas, Offset(dx, at.dy - tp.height / 2));
+    // kept on the path: a name over a stone by the wall would be cut off
+    final left = max(4.0, pathLeft), right = min(w - 4, pathRight + 2) - tp.width;
+    tp.paint(canvas, Offset(dx.clamp(left, max(left, right)), at.dy - tp.height / 2));
     tp.dispose();
   }
 }
