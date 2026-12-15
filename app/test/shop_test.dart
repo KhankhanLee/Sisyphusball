@@ -128,6 +128,41 @@ void main() {
     expect(tester.widget<Portrait>(find.byType(Portrait)).skinId, 'sea-analyst');
   });
 
+  testWidgets('after a skin is tapped, pressing Wear on another shows the one put on, not the tapped one', (tester) async {
+    tester.view
+      ..physicalSize = const Size(900, 2000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final looks = LookModel()
+      ..apply({
+        'look': {'character': 'her', 'skin': 'her-exile'},
+        'owned': ['her-starlight', 'her-envoy'],
+      });
+    String shown() => tester.widget<Portrait>(find.byType(Portrait)).skinId;
+    await tester.pumpWidget(screen(looks, onWear: (s) => looks.apply({
+          'look': {'character': 'her', 'skin': s.id},
+          'owned': ['her-starlight', 'her-envoy'],
+        })));
+    await tester.tap(find.text('Dressed for a summit that is not there.'));
+    await tester.pump();
+    expect(shown(), 'her-starlight');
+
+    // Wear on Envoy: the portrait follows at once
+    await tester.ensureVisible(find.widgetWithText(OutlinedButton, 'Wear').last);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Wear').last);
+    await tester.pump();
+    expect(looks.look.skinId, 'her-envoy');
+    expect(shown(), 'her-envoy');
+
+    // worn elsewhere (the server's answer): shown too
+    looks.apply({
+      'look': {'character': 'her', 'skin': 'her-starlight'},
+      'owned': ['her-starlight', 'her-envoy'],
+    });
+    await tester.pump();
+    expect(shown(), 'her-starlight');
+  });
+
   test('Herald, Lilac and Sea portraits move; recolored skins share their art under a tint', () {
     expect(portraitAsset('sea-analyst'), 'assets/portraits/sea-analyst.webp');
     expect(portraitAsset('sea-dust'), 'assets/portraits/sea-analyst.webp');
