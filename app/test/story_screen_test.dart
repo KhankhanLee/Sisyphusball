@@ -22,10 +22,17 @@ void main() {
       home: StoryScreen(chapter: _chapter, library: StoryLibrary(), onDone: () => done++),
     ));
     expect(find.text('Hermes'), findsOneWidget); // name tag
-    expect(find.text('Again?'), findsNothing, reason: 'still typing');
+    // the whole line is laid out at once; what is not typed yet is see-through
+    String typed() {
+      final span = tester.widget<RichText>(find.descendant(of: find.text('Again?'), matching: find.byType(RichText))).text
+          as TextSpan;
+      return (span.children!.first as TextSpan).children!.first.toPlainText();
+    }
+
+    expect(typed(), isNot('Again?'), reason: 'still typing');
     await tester.tap(find.byType(StoryScreen));
     await tester.pump();
-    expect(find.text('Again?'), findsOneWidget);
+    expect(typed(), 'Again?');
     await tester.tap(find.byType(StoryScreen));
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('The wind stops.'), findsOneWidget);

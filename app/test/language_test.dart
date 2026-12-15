@@ -70,7 +70,14 @@ void main() {
     expect(lang, Lang.ko);
     Copy.lang = lang;
     await tester.pumpWidget(screen());
-    expect(find.text('명예의 전당'), findsOneWidget);
-    expect(find.text('언어: 한국어'), findsOneWidget);
+    expect(find.text(Copy.keepWords('명예의 전당')), findsOneWidget);
+    expect(find.text(Copy.keepWords('언어: 한국어')), findsOneWidget);
+  });
+
+  test('Korean words are kept whole: lines may break only at spaces', () {
+    final kept = Copy.keepWords('다시 가자. Push 1m');
+    expect(kept, '다\u2060시 가\u2060자\u2060. Push 1m', reason: 'English and numbers are left alone');
+    expect(kept.replaceAll('\u2060', ''), '다시 가자. Push 1m');
+    expect(Copy.keepWords('첫 줄\n둘째 줄'), '첫 줄\n둘\u2060째 줄');
   });
 }

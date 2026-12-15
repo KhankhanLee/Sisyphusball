@@ -14,7 +14,15 @@ abstract final class Copy {
   static Lang lang = Lang.en;
 
   static bool get _ko => lang == Lang.ko;
-  static String _t(String en, String ko) => _ko ? ko : en;
+  static String _t(String en, String ko) => _ko ? keepWords(ko) : en;
+
+  /// Korean wraps between any two syllables, so a line could end in
+  /// "다시 가" and the next start with "자.". Word joiners (U+2060, not
+  /// drawn) inside each Korean word keep it whole: lines break at spaces.
+  static String keepWords(String text) =>
+      text.replaceAllMapped(_koreanWord, (m) => m[0]!.runes.map(String.fromCharCode).join('\u2060'));
+  static final _koreanWord = RegExp(r'\S*[\uAC00-\uD7A3]\S*');
+  static List<String> _keepAll(List<String> lines) => [for (final l in lines) keepWords(l)];
 
   // language
   static String get languageLink => _t('Language: English', '언어: 한국어');
@@ -83,8 +91,8 @@ abstract final class Copy {
   static String unlocks(String skin) => _t('Unlocks the $skin skin', '$skin 스킨 해금');
   static String unlockBy(String goal) => _t('Earn it: $goal', '얻는 법: $goal');
 
-  static String featTitle(Feat f) => _ko ? (_featKo[f.id]?.$1 ?? f.title) : f.title;
-  static String featGoal(Feat f) => _ko ? (_featKo[f.id]?.$2 ?? f.goal) : f.goal;
+  static String featTitle(Feat f) => _ko ? keepWords(_featKo[f.id]?.$1 ?? f.title) : f.title;
+  static String featGoal(Feat f) => _ko ? keepWords(_featKo[f.id]?.$2 ?? f.goal) : f.goal;
   static const _featKo = {
     'first-climb': ('조약돌 미는 이', '첫 등반을 마치세요.'),
     'wall': ('벽을 넘은 자', '벽의 틈을 통과하세요 (벽은 60m부터).'),
@@ -99,8 +107,8 @@ abstract final class Copy {
   };
 
   // tiers (grand titles for a height)
-  static String tierName(Tier t) => _ko ? (_tierKo[t.min]?.$1 ?? t.name) : t.name;
-  static String tierMotto(Tier t) => _ko ? (_tierKo[t.min]?.$2 ?? t.motto) : t.motto;
+  static String tierName(Tier t) => _ko ? keepWords(_tierKo[t.min]?.$1 ?? t.name) : t.name;
+  static String tierMotto(Tier t) => _ko ? keepWords(_tierKo[t.min]?.$2 ?? t.motto) : t.motto;
   static const _tierKo = {
     0: ('바닥의 조약돌', '모든 것은 여기서 시작되고, 모든 것은 여기로 돌아온다.'),
     10: ('비탈의 견습생', '돌의 무게를 알게 되었다.'),
@@ -114,8 +122,8 @@ abstract final class Copy {
 
   // characters and skins
   static String characterName(Character c) => _ko ? (c.id == 'sea' ? '세아' : '서린') : c.name;
-  static String skinName(Skin s) => _ko ? (_skinKo[s.id]?.$1 ?? s.name) : s.name;
-  static String skinBlurb(Skin s) => _ko ? (_skinKo[s.id]?.$2 ?? s.blurb) : s.blurb;
+  static String skinName(Skin s) => _ko ? keepWords(_skinKo[s.id]?.$1 ?? s.name) : s.name;
+  static String skinBlurb(Skin s) => _ko ? keepWords(_skinKo[s.id]?.$2 ?? s.blurb) : s.blurb;
   static const _skinKo = {
     'sea-analyst': ('분석가', '왜인지 알고 싶어 한다. 그래도 민다.'),
     'sea-dust': ('먼지', '천 미터가 코트에 배어들었다.'),
@@ -130,7 +138,7 @@ abstract final class Copy {
 
   /// Shown each time the stone rolls back down.
   static List<String> get refrains => _ko
-      ? const [
+      ? _keepAll(const [
           '돌은 다시 바닥으로 굴러갔다.',
           '정상은 없다. 다시 밀어라.',
           '기록은 남고, 돌은 남지 않는다.',
@@ -139,12 +147,12 @@ abstract final class Copy {
           '1점. 그리고 또 1점. 그게 전부이고, 그걸로 충분하다.',
           '순위는 오르고, 돌은 떨어진다.',
           '시시포스가 행복하다고 상상해야 한다. — 알베르 카뮈',
-        ]
+        ])
       : core.refrains;
 
   /// Shown when a climb ends because the will ran out.
   static List<String> get gaveUpRefrains => _ko
-      ? const ['너는 기다렸고, 돌은 기다리지 않았다.', '산보다 의지가 먼저 다했다.', '손을 놓자 돌은 집으로 돌아갔다.']
+      ? _keepAll(const ['너는 기다렸고, 돌은 기다리지 않았다.', '산보다 의지가 먼저 다했다.', '손을 놓자 돌은 집으로 돌아갔다.'])
       : const [
           'You waited. The stone did not.',
           'Your will ran out before the mountain did.',
@@ -336,7 +344,7 @@ abstract final class Copy {
   /// chapter 1: what happened in it) or first (the very first climb).
   static List<String> companionLines(String who, String how) {
     final ko = _ko;
-    return switch ((who, how)) {
+    final lines = switch ((who, how)) {
       ('seorin', 'first') => ko ? ['잃은 건 숫자야. 길이 아니고. 다시 가자.'] : ['We lose the number. Not the way. Again.'],
       ('seorin', 'rockfall') => ko
           ? ['위에서 떨어진 거야. 우리 탓은 아니지만, 우리 0이야.', '다음엔 먼지를 봐. 돌보다 먼저 알려 줘.']
@@ -383,16 +391,17 @@ abstract final class Copy {
           : ['Trajectory from the north face. I\'m writing that down.', 'Someone above us lost that one. Noted.'],
       _ => ko ? ['그럼, 다시.', '잃은 건 숫자야. 길이 아니고.'] : ['Again, then.', 'We lose the number. Not the way.'],
     };
+    return ko ? _keepAll(lines) : lines;
   }
 
   // the opening, on the very first launch
   static List<String> get openingLines => _ko
-      ? const [
+      ? _keepAll(const [
           '신들은 시시포스에게\n돌을 산 위로 밀어 올리는 형벌을 내렸다.',
           '정상에 닿을 무렵이면\n돌은 언제나 다시 굴러 내려갔다.',
           '영원히.',
           '이것은 그의 산이다.\n이제는 당신의 산이다.',
-        ]
+        ])
       : const [
           'The gods condemned Sisyphus\nto push a stone up a mountain.',
           'Each time it neared the top,\nit rolled back down.',
