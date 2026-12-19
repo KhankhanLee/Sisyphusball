@@ -16,6 +16,10 @@ import '../theme.dart';
 /// Tap to finish the line, tap again for the next. Pictures that do not
 /// exist yet are drawn as silhouettes.
 class StoryScreen extends StatefulWidget {
+  /// How tall each person stands next to Seorin and Sea (1). Portraits are
+  /// cropped tight, so without this everyone would be drawn the same height.
+  static const statures = {'gravel': 1.08};
+
   const StoryScreen({
     super.key,
     required this.chapter,
@@ -116,6 +120,8 @@ class _StoryScreenState extends State<StoryScreen> with SingleTickerProviderStat
   /// `seorin-smile` is Seorin with another face: same person.
   static String _person(String id) => id.split('-').first;
 
+  static double _stature(String? castId) => castId == null ? 1 : StoryScreen.statures[_person(castId)] ?? 1;
+
   String? _portrait(String? castId) {
     if (castId == null) return null;
     return widget.library.picture('portraits', castId) ??
@@ -153,8 +159,8 @@ class _StoryScreenState extends State<StoryScreen> with SingleTickerProviderStat
             ),
           ),
           if (_panel == null) ...[
-            _Figure(left: true, castId: _left, asset: _portrait(_left), lit: _speaks(_left, speaker)),
-            _Figure(left: false, castId: _right, asset: _portrait(_right), lit: _speaks(_right, speaker)),
+            _Figure(left: true, castId: _left, asset: _portrait(_left), lit: _speaks(_left, speaker), stature: _stature(_left)),
+            _Figure(left: false, castId: _right, asset: _portrait(_right), lit: _speaks(_right, speaker), stature: _stature(_right)),
           ] else
             _Panel(asset: panel, name: _panel!),
           Positioned(
@@ -220,8 +226,9 @@ class _Scenery extends CustomPainter {
 }
 
 class _Figure extends StatelessWidget {
-  const _Figure({required this.left, required this.castId, required this.asset, required this.lit});
+  const _Figure({required this.left, required this.castId, required this.asset, required this.lit, this.stature = 1});
 
+  final double stature;
   final bool left;
   final String? castId;
   final String? asset;
@@ -230,7 +237,7 @@ class _Figure extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final height = size.height * 0.62;
+    final height = size.height * 0.62 * stature;
     final Widget body = castId == null
         ? const SizedBox.shrink()
         : asset != null
@@ -241,7 +248,7 @@ class _Figure extends StatelessWidget {
       bottom: size.height * 0.16,
       left: left ? -size.width * 0.06 : null,
       right: left ? null : -size.width * 0.06,
-      width: size.width * 0.62,
+      width: size.width * 0.62 * stature,
       height: height,
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 250),
