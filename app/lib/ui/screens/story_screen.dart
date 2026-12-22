@@ -18,7 +18,7 @@ import '../theme.dart';
 class StoryScreen extends StatefulWidget {
   /// How tall each person stands next to Seorin and Sea (1). Portraits are
   /// cropped tight, so without this everyone would be drawn the same height.
-  static const statures = {'gravel': 1.08};
+  static const statures = {'gravel': 1.08, 'pip': 0.88};
 
   const StoryScreen({
     super.key,
