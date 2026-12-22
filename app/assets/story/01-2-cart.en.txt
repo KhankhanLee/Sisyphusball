@@ -27,6 +27,7 @@ Sea: That's not a plan.
 Seorin: It's most of one.
 > Meter by meter. The cart creaks. Sea counts. Seorin pushes.
 @right pip
+@hop pip
 Pip: You're actually doing it. Nobody actually does it.
 @right sea
 Sea: Your boss said that was the deal.
@@ -36,8 +37,10 @@ Pip: Gravel says a lot of things.
 @bg landing
 @right gravel
 Gravel: Huh. All the way up.
+@nod gravel
 Gravel: Fine. One notebook. Lightly used. No refunds.
 @right sea
+@shake sea
 Sea: It's MY notebook!
 Seorin: She means thank you.
 Sea: I do not mean thank you.

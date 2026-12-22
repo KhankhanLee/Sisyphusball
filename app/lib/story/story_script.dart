@@ -10,6 +10,8 @@
 /// Hermes: Again?                a line spoken by a cast member (or anyone)
 /// > The wind stops.             narration
 /// @panel verdict-1              a full picture, like a comic panel (assets/story/panels); `@panel -` ends it
+/// @hop pip                      a gesture with the next line: hop | shake | nod | sink, by
+///                               cast id or `left`/`right`
 /// // a comment                  ignored, as are empty lines
 /// ```
 library;
@@ -98,6 +100,32 @@ class SetPortrait extends Beat {
   final String? castId;
 }
 
+/// How a portrait moves. [speak] is what a speaker does on their own at the
+/// start of each line; the others are written into a chapter (`@hop pip`).
+enum Motion {
+  speak,
+  hop, // delighted: a couple of bounces
+  shake, // startled or angry: a quick shudder
+  nod, // agreeing: a small bow
+  sink; // dismayed: slumps, and stays slumped for the line
+
+  static Motion? named(String name) => switch (name) {
+        'hop' => hop,
+        'shake' => shake,
+        'nod' => nod,
+        'sink' => sink,
+        _ => null,
+      };
+}
+
+/// A gesture for whoever [who] is (a cast id, or `left` / `right`), made as
+/// the next line appears.
+class Gesture extends Beat {
+  const Gesture(this.motion, this.who);
+  final Motion motion;
+  final String who;
+}
+
 class ShowPanel extends Beat {
   const ShowPanel(this.name);
   final String? name;
@@ -148,6 +176,8 @@ class Chapter {
             beats.add(SetPortrait(false, clear(arg)));
           case 'panel':
             beats.add(ShowPanel(clear(arg)));
+          case final name when Motion.named(name) != null && arg.isNotEmpty:
+            beats.add(Gesture(Motion.named(name)!, arg));
         }
         continue;
       }

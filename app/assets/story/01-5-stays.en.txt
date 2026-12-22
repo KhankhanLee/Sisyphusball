@@ -9,6 +9,7 @@
 @bg landing
 @left sea
 @right pip
+@hop pip
 Pip: Here. This is for you. For saving the warehouse.
 > The notched stone. Pip holds it out with both hands.
 Sea: Pip, this is worth more than everything you saved today.
@@ -18,6 +19,7 @@ Gravel: Let the record show I objected.
 @left seorin
 Seorin: Noted.
 @right gravel
+@nod gravel
 Gravel: ...And that I didn't stop her. Note that too.
 
 @right bram
