@@ -89,4 +89,20 @@ void main() {
         closeTo(StoryScreen.statures['gravel']!, 1e-9));
     await tester.pump(const Duration(seconds: 2));
   });
+
+  testWidgets('Pip has his own portrait and stands shorter than Seorin', (tester) async {
+    final library = StoryLibrary();
+    await tester.runAsync(library.load);
+    expect(library.picture('portraits', 'pip'), 'assets/story/portraits/pip.webp');
+    final chapter = Chapter.parse('x', '@cast seorin Seorin\n@cast pip Pip\n@left seorin-starlight\n@right pip\nPip: It\'s ours, right?');
+    await tester.pumpWidget(MaterialApp(home: StoryScreen(chapter: chapter, library: library, onDone: () {})));
+    final images = {
+      for (final i in tester.widgetList<Image>(find.byType(Image)))
+        if (i.image case AssetImage(:final assetName)) assetName: i.height!
+    };
+    expect(StoryScreen.statures['pip']!, lessThan(1));
+    expect(images['assets/story/portraits/pip.webp']! / images['assets/story/portraits/seorin-starlight.webp']!,
+        closeTo(StoryScreen.statures['pip']!, 1e-9));
+    await tester.pump(const Duration(seconds: 2));
+  });
 }
