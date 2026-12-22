@@ -9,12 +9,17 @@ import '../../copy.dart';
 import '../../game/scenery.dart';
 import '../../story/story_library.dart';
 import '../../story/story_script.dart';
+import '../story_motion.dart';
 import '../theme.dart';
 
 /// Plays one chapter: a background, a portrait on each side (the speaker
 /// lit, the other dimmed), a name tag and a text box that types itself out.
 /// Tap to finish the line, tap again for the next. Pictures that do not
 /// exist yet are drawn as silhouettes.
+///
+/// The people breathe, react when they start a line and make the gestures
+/// the chapter asks for (see story_motion.dart). People who walk on slide in
+/// from their side. With reduced motion turned on, they only fade in and out.
 class StoryScreen extends StatefulWidget {
   /// How tall each person stands next to Seorin and Sea (1). Portraits are
   /// cropped tight, so without this everyone would be drawn the same height.
@@ -49,6 +54,7 @@ class _StoryScreenState extends State<StoryScreen> with SingleTickerProviderStat
   String? _bg, _left, _right, _panel;
   Beat? _line;
   int _shown = 0; // characters typed so far
+  _Cue _leftCue = const _Cue(null, 0), _rightCue = const _Cue(null, 0);
   Timer? _typing;
 
   List<Beat> get _beats => widget.chapter.beats;
@@ -61,6 +67,22 @@ class _StoryScreenState extends State<StoryScreen> with SingleTickerProviderStat
     })
       ..start();
     _next();
+  }
+
+  bool _warmed = false;
+
+  /// Decodes every portrait in the chapter up front, so someone stepping on
+  /// is drawn at once rather than after a blank moment.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_warmed) return;
+    _warmed = true;
+    for (final beat in _beats) {
+      if (beat case SetPortrait(castId: final id?)) {
+        if (_portrait(id) case final asset?) precacheImage(AssetImage(asset), context, onError: (_, __) {});
+      }
+    }
   }
 
   @override
@@ -79,8 +101,11 @@ class _StoryScreenState extends State<StoryScreen> with SingleTickerProviderStat
   void _next() {
     _typing?.cancel();
     var i = _beat + 1;
+    final gestures = <Gesture>[];
     for (; i < _beats.length; i++) {
       switch (_beats[i]) {
+        case final Gesture g:
+          gestures.add(g);
         case SetBackground(:final name):
           _bg = name;
         case SetPortrait(:final left, :final castId):
@@ -96,10 +121,24 @@ class _StoryScreenState extends State<StoryScreen> with SingleTickerProviderStat
       widget.onDone();
       return;
     }
+    final speaker = switch (_beats[i]) { Say(:final castId) => castId, _ => null };
+    // Each side gets a cue with every line: a gesture written for it, else
+    // the speaker's own reaction, else nothing (which lets a slump go).
+    _Cue cue(String side, String? who, _Cue last) {
+      final asked = gestures
+          .where((g) => g.who == side || (who != null && _person(g.who) == _person(who)))
+          .map((g) => g.motion)
+          .lastOrNull;
+      final speaks = who != null && speaker != null && _person(who) == _person(speaker);
+      return _Cue(asked ?? (speaks ? Motion.speak : null), last.serial + 1);
+    }
+
     setState(() {
       _beat = i;
       _line = _beats[i];
       _shown = 0;
+      _leftCue = cue('left', _left, _leftCue);
+      _rightCue = cue('right', _right, _rightCue);
     });
     _typing = Timer.periodic(const Duration(milliseconds: 28), (t) {
       if (!mounted) return t.cancel();
@@ -159,8 +198,20 @@ class _StoryScreenState extends State<StoryScreen> with SingleTickerProviderStat
             ),
           ),
           if (_panel == null) ...[
-            _Figure(left: true, castId: _left, asset: _portrait(_left), lit: _speaks(_left, speaker), stature: _stature(_left)),
-            _Figure(left: false, castId: _right, asset: _portrait(_right), lit: _speaks(_right, speaker), stature: _stature(_right)),
+            _Figure(
+                left: true,
+                castId: _left,
+                asset: _portrait(_left),
+                lit: _speaks(_left, speaker),
+                stature: _stature(_left),
+                cue: _leftCue),
+            _Figure(
+                left: false,
+                castId: _right,
+                asset: _portrait(_right),
+                lit: _speaks(_right, speaker),
+                stature: _stature(_right),
+                cue: _rightCue),
           ] else
             _Panel(asset: panel, name: _panel!),
           Positioned(
@@ -225,39 +276,177 @@ class _Scenery extends CustomPainter {
   bool shouldRepaint(_Scenery old) => old.height != height || old.time != time;
 }
 
-class _Figure extends StatelessWidget {
-  const _Figure({required this.left, required this.castId, required this.asset, required this.lit, this.stature = 1});
+/// What a figure should do as a line appears; a new [serial] is a new cue.
+class _Cue {
+  const _Cue(this.motion, this.serial);
+  final Motion? motion;
+  final int serial;
+}
+
+class _Figure extends StatefulWidget {
+  const _Figure({
+    required this.left,
+    required this.castId,
+    required this.asset,
+    required this.lit,
+    required this.cue,
+    this.stature = 1,
+  });
 
   final double stature;
   final bool left;
   final String? castId;
   final String? asset;
   final bool lit;
+  final _Cue cue;
+
+  @override
+  State<_Figure> createState() => _FigureState();
+}
+
+class _FigureState extends State<_Figure> with TickerProviderStateMixin {
+  late final Ticker _ticker;
+  final _time = ValueNotifier<double>(0);
+
+  /// 1 while the person stands on stage; they leave by running it back to 0.
+  late final AnimationController _presence = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+    reverseDuration: const Duration(milliseconds: 180),
+  )..addStatusListener(_leftStage);
+
+  /// How far they have sunk (`@sink`).
+  late final AnimationController _slump = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
+
+  // Who is drawn: during a change of person, still the one walking off.
+  String? _castId, _asset;
+  double _stature = 1;
+
+  Motion? _motion;
+  double _motionAt = 0;
+  int _serial = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    _adopt();
+    if (_castId != null) _presence.forward();
+    _ticker = createTicker((elapsed) => _time.value = elapsed.inMicroseconds / 1e6)..start();
+    _take(widget.cue);
+  }
+
+  @override
+  void didUpdateWidget(_Figure old) {
+    super.didUpdateWidget(old);
+    final person = widget.castId?.split('-').first;
+    if (person == _castId?.split('-').first) {
+      _adopt(); // the same person, perhaps with another face
+    } else if (_presence.isDismissed) {
+      _enter();
+    } else {
+      _presence.reverse(); // [_leftStage] brings on whoever is next
+    }
+    _take(widget.cue);
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _presence.dispose();
+    _slump.dispose();
+    _time.dispose();
+    super.dispose();
+  }
+
+  void _adopt() {
+    _castId = widget.castId;
+    _asset = widget.asset;
+    _stature = widget.stature;
+  }
+
+  void _enter() {
+    setState(_adopt);
+    if (_castId == null) return;
+    _presence.forward(from: 0);
+    // A gesture asked for while the last person was walking off is made by
+    // this one, once they are on.
+    if (_motion != null && _time.value - _motionAt < 0.5) _motionAt = _time.value + 0.12;
+  }
+
+  void _leftStage(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && mounted) _enter();
+  }
+
+  void _take(_Cue cue) {
+    if (cue.serial == _serial) return;
+    _serial = cue.serial;
+    if (cue.motion == Motion.sink) {
+      _slump.forward();
+    } else {
+      _slump.reverse();
+      if (cue.motion != null) {
+        _motion = cue.motion;
+        _motionAt = _time.value;
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final height = size.height * 0.62 * stature;
-    final Widget body = castId == null
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final height = size.height * 0.62 * _stature;
+    final person = _castId?.split('-').first;
+    final bearing = Bearing.of(person ?? '');
+    final phase = phaseOf(person ?? '');
+    final facing = widget.left ? 1.0 : -1.0;
+    final Widget body = _castId == null
         ? const SizedBox.shrink()
-        : asset != null
-            ? Image.asset(asset!, height: height, fit: BoxFit.contain, alignment: Alignment.bottomCenter)
-            : _Silhouette(height: height, name: castId!);
+        : _asset != null
+            ? Image.asset(_asset!, height: height, fit: BoxFit.contain, alignment: Alignment.bottomCenter)
+            : _Silhouette(height: height, name: _castId!);
     return AnimatedPositioned(
       duration: const Duration(milliseconds: 250),
       bottom: size.height * 0.16,
-      left: left ? -size.width * 0.06 : null,
-      right: left ? null : -size.width * 0.06,
-      width: size.width * 0.62 * stature,
+      left: widget.left ? -size.width * 0.06 : null,
+      right: widget.left ? null : -size.width * 0.06,
+      width: size.width * 0.62 * _stature,
       height: height,
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 250),
-        opacity: castId == null ? 0 : (lit ? 1 : 0.4),
+        opacity: widget.lit ? 1 : 0.4,
         child: AnimatedScale(
           duration: const Duration(milliseconds: 250),
-          scale: lit ? 1 : 0.95,
+          scale: widget.lit ? 1 : 0.95,
           alignment: Alignment.bottomCenter,
-          child: body,
+          child: AnimatedBuilder(
+            animation: Listenable.merge([_time, _presence, _slump]),
+            child: body,
+            builder: (context, child) {
+              final on = Curves.easeOutCubic.transform(_presence.value);
+              final pose = still
+                  ? Pose.rest
+                  : poseAt(bearing,
+                      time: _time.value,
+                      facing: facing,
+                      phase: phase,
+                      motion: _motion,
+                      since: _time.value - _motionAt,
+                      slump: Curves.easeInOut.transform(_slump.value));
+              final offstage = still ? 0.0 : (1 - on) * size.width * 0.08 * -facing;
+              return Opacity(
+                opacity: on,
+                child: Transform.translate(
+                  offset: Offset(offstage + pose.dx * height, pose.dy * height),
+                  child: Transform(
+                    alignment: Alignment.bottomCenter,
+                    transform: Matrix4.rotationZ(pose.angle)..scaleByDouble(pose.sx, pose.sy, 1, 1),
+                    child: child,
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ),
     );

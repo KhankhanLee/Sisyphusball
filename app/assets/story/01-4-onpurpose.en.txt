@@ -10,8 +10,10 @@
 > A chain of rockfall pours down the mountain, straight at the Reclaimers' warehouse.
 @left seorin
 @right pip
+@shake pip
 Pip: The warehouse— everything's in there— the stone—
 @right gravel
+@shake gravel
 Gravel: Pip, get away from the door!
 @right sea
 Sea: There's one way. If Morrow hits the lead stone in the right spot, the whole chain turns.
@@ -20,6 +22,7 @@ Sea: I'm calculating—
 > Seorin is already pushing.
 Sea: Seorin, I'm not done—
 Seorin: Then finish faster.
+@sink sea
 Sea: If we hit it there, we lose everything we've climbed.
 Seorin: We lose a number.
 > For one breath, Sea says nothing.

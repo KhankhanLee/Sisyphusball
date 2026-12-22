@@ -17,6 +17,7 @@ Pip: Someone counted every single meter. By hand. With a rock.
 @right gravel
 Gravel: Which makes it rare. Which makes it expensive. The Archivists pay for anything old.
 @right pip
+@shake pip
 Pip: You can't sell it. Somebody counted those.
 @right gravel
 Gravel: Everybody counts something, kid. That's what the mountain is for.
